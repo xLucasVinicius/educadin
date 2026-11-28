@@ -18,7 +18,7 @@ test('card transaction is created as an expense linked only to the card', functi
     $card = Card::factory()->for($user)->create();
     $this->actingAs($user);
 
-    Livewire::test('pages::cards.index')
+    Livewire::test('pages::cards.index')->call('load')
         ->call('createTransaction')
         ->set('kind', 'income') // cartões só aceitam despesa
         ->set('description', 'Restaurante')
@@ -42,7 +42,7 @@ test('income categories are rejected on cards', function () {
     Card::factory()->for($user)->create();
     $this->actingAs($user);
 
-    Livewire::test('pages::cards.index')
+    Livewire::test('pages::cards.index')->call('load')
         ->set('description', 'Teste')->set('amount', '10,00')
         ->set('date', cardMonthDay(1))->set('category', 'salary')
         ->call('saveTransaction')
@@ -59,7 +59,7 @@ test('only the active card transactions are listed, never account ones', functio
     Transaction::factory()->forAccount($account)->create(['description' => 'Gasto da conta', 'date' => cardMonthDay(1)]);
     $this->actingAs($user);
 
-    Livewire::test('pages::cards.index')
+    Livewire::test('pages::cards.index')->call('load')
         ->assertSee('Gasto do cartao A')
         ->assertDontSee('Gasto do cartao B')
         ->assertDontSee('Gasto da conta')
@@ -74,8 +74,9 @@ test('monthly spending of a credit card is shown', function () {
     Transaction::factory()->forCard($card)->create(['amount' => 25000, 'date' => cardMonthDay(1)]);
     $this->actingAs($user);
 
-    $this->get(route('cards.index'))
-        ->assertOk()
+    $this->get(route('cards.index'))->assertOk();
+
+    Livewire::test('pages::cards.index')->call('load')
         ->assertSee(Money::format(25000), false)
         ->assertSee(Money::format(100000), false);
 });
@@ -86,7 +87,7 @@ test('select only accepts own cards', function () {
     $foreign = Card::factory()->create();
     $this->actingAs($user);
 
-    Livewire::test('pages::cards.index')->call('select', $foreign->id)->assertNotFound();
+    Livewire::test('pages::cards.index')->call('load')->call('select', $foreign->id)->assertNotFound();
 });
 
 test('card transaction can be edited and deleted', function () {
@@ -95,7 +96,7 @@ test('card transaction can be edited and deleted', function () {
     $transaction = Transaction::factory()->forCard($card)->create(['description' => 'Velho', 'amount' => 1000, 'date' => cardMonthDay(1)]);
     $this->actingAs($user);
 
-    Livewire::test('pages::cards.index')
+    Livewire::test('pages::cards.index')->call('load')
         ->call('editTransaction', $transaction->id)
         ->assertSet('description', 'Velho')
         ->set('description', 'Novo')
@@ -104,7 +105,7 @@ test('card transaction can be edited and deleted', function () {
 
     expect($transaction->refresh()->description)->toBe('Novo');
 
-    Livewire::test('pages::cards.index')
+    Livewire::test('pages::cards.index')->call('load')
         ->call('confirmDeleteTransaction', $transaction->id)
         ->call('deleteTransaction');
 
@@ -118,7 +119,7 @@ test('foreign card transactions cannot be edited', function () {
     $foreign = Transaction::factory()->forCard($foreignCard)->create();
     $this->actingAs($user);
 
-    Livewire::test('pages::cards.index')->call('editTransaction', $foreign->id)->assertNotFound();
+    Livewire::test('pages::cards.index')->call('load')->call('editTransaction', $foreign->id)->assertNotFound();
 });
 
 test('deleting a card also deletes its transactions and warns how many', function () {
@@ -127,7 +128,7 @@ test('deleting a card also deletes its transactions and warns how many', functio
     Transaction::factory()->forCard($card)->count(3)->create(['date' => cardMonthDay(1)]);
     $this->actingAs($user);
 
-    Livewire::test('pages::cards.index')
+    Livewire::test('pages::cards.index')->call('load')
         ->call('confirmDelete', $card->id)
         ->assertSee('3 lançamentos deste cartão também serão excluídos.')
         ->call('delete');

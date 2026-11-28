@@ -20,13 +20,17 @@ test('page shows only the user own accounts', function () {
         ->assertOk()
         ->assertSee('Minha Conta')
         ->assertDontSee('Conta Alheia');
+
+    Livewire::test('pages::accounts.index')->call('load')
+        ->assertSee('Minha Conta')
+        ->assertDontSee('Conta Alheia');
 });
 
 test('account can be created converting the amount to cents', function (string $input, int $cents) {
     $user = User::factory()->create();
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->set('name', 'Nubank')
         ->set('type', 'digital')
         ->set('initialBalance', $input)
@@ -47,7 +51,7 @@ test('account can be created converting the amount to cents', function (string $
 test('validation rules are enforced', function (array $data, string $field) {
     $this->actingAs(User::factory()->create());
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->set('name', $data['name'] ?? 'Conta')
         ->set('type', $data['type'] ?? 'checking')
         ->set('initialBalance', $data['initialBalance'] ?? '0,00')
@@ -68,12 +72,12 @@ test('account name must be unique per user but can repeat across users', functio
 
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->set('name', 'Nubank')->set('type', 'digital')->set('initialBalance', '0,00')
         ->call('save')
         ->assertHasErrors(['name']);
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->set('name', 'Itaú')->set('type', 'checking')->set('initialBalance', '0,00')
         ->call('save')
         ->assertHasNoErrors();
@@ -82,7 +86,7 @@ test('account name must be unique per user but can repeat across users', functio
 test('required message is in portuguese', function () {
     $this->actingAs(User::factory()->create());
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->set('name', '')->set('type', 'checking')
         ->call('save')
         ->assertHasErrors(['name'])
@@ -95,7 +99,7 @@ test('own account can be edited', function () {
 
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->call('edit', $account->id)
         ->assertSet('name', 'Velha')
         ->assertSet('initialBalance', '10,00')
@@ -114,8 +118,8 @@ test('foreign accounts cannot be edited or deleted', function () {
 
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')->call('edit', $foreign->id)->assertNotFound();
-    Livewire::test('pages::accounts.index')->call('confirmDelete', $foreign->id)->assertNotFound();
+    Livewire::test('pages::accounts.index')->call('load')->call('edit', $foreign->id)->assertNotFound();
+    Livewire::test('pages::accounts.index')->call('load')->call('confirmDelete', $foreign->id)->assertNotFound();
 
     expect($foreign->fresh())->not->toBeNull();
 });
@@ -126,7 +130,7 @@ test('own account can be deleted', function () {
 
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->call('confirmDelete', $account->id)
         ->call('delete')
         ->assertHasNoErrors();
@@ -138,7 +142,21 @@ test('balances are shown formatted in reais', function () {
     $user = User::factory()->create();
     Account::factory()->for($user)->create(['name' => 'Devedora', 'initial_balance' => -5000]);
 
-    $this->actingAs($user)
-        ->get(route('accounts.index'))
+    $this->actingAs($user);
+
+    Livewire::test('pages::accounts.index')->call('load')
         ->assertSee(Number::currency(-50, 'BRL', 'pt_BR'), false);
+});
+
+test('the accounts page opens with a skeleton and loads the account right after', function () {
+    $user = User::factory()->create();
+    Account::factory()->for($user)->create(['name' => 'Conta Esqueleto', 'initial_balance' => 123400]);
+    $this->actingAs($user);
+
+    Livewire::test('pages::accounts.index')
+        ->assertSee('data-test="accounts-skeleton"', false)
+        ->assertSee('Conta Esqueleto')
+        ->call('load')
+        ->assertDontSee('data-test="accounts-skeleton"', false)
+        ->assertSee(\App\Support\Money::format(123400), false);
 });

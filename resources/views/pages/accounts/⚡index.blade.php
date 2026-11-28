@@ -20,6 +20,14 @@ use Livewire\Component;
 new #[Title('Accounts')] class extends Component {
     use ManagesTransactions;
 
+    /** Os dados da conta carregam logo depois da página abrir (wire:init), com esqueleto no lugar. */
+    public bool $ready = false;
+
+    public function load(): void
+    {
+        $this->ready = true;
+    }
+
     #[Url(as: 'conta')]
     public ?int $activeId = null;
 
@@ -419,11 +427,11 @@ new #[Title('Accounts')] class extends Component {
     }
 }; ?>
 
-<section class="flex w-full flex-col lg:h-[calc(100dvh-4.5rem)]">
+<section class="flex w-full flex-col lg:h-[calc(100dvh-4rem)]" wire:init="load">
     <div class="mb-4 flex shrink-0 items-center justify-between gap-4">
         <div>
-            <flux:heading size="xl" level="1">{{ __('Accounts') }}</flux:heading>
-            <flux:subheading>{{ __('Manage the places where your money lives.') }}</flux:subheading>
+            <h1 class="text-2xl font-extrabold tracking-tight text-ink sm:text-[28px]">{{ __('Accounts') }}</h1>
+            <p class="mt-1 text-sm text-muted">{{ __('Manage the places where your money lives.') }}</p>
         </div>
 
         <flux:button variant="primary" icon="plus" wire:click="create" data-test="new-account-button">
@@ -432,8 +440,8 @@ new #[Title('Accounts')] class extends Component {
     </div>
 
     @if ($this->accounts->isEmpty())
-        <div class="flex flex-col items-center gap-3 rounded-xl border border-dashed border-zinc-700 px-6 py-16 text-center">
-            <flux:icon.building-library class="size-10 text-zinc-500" />
+        <div class="flex flex-col items-center gap-3 rounded-xl border border-dashed border-line px-6 py-16 text-center">
+            <flux:icon.building-library class="size-10 text-muted" />
             <flux:heading>{{ __('You have no accounts yet.') }}</flux:heading>
             <flux:text>{{ __('Create your first account to start organizing your money.') }}</flux:text>
             <flux:button variant="primary" icon="plus" wire:click="create">{{ __('New account') }}</flux:button>
@@ -455,6 +463,54 @@ new #[Title('Accounts')] class extends Component {
             :active-id="$account->id"
         />
 
+        @if (! $ready)
+            {{-- Esqueleto da conta e dos lançamentos enquanto os dados chegam --}}
+            <div class="mt-4 flex shrink-0 items-center gap-2 sm:gap-4" data-test="accounts-skeleton">
+                <div class="size-10 shrink-0"></div>
+                <div class="grid min-w-0 flex-1 items-center gap-6 rounded-2xl border border-line bg-surface p-4 sm:p-5 lg:grid-cols-[19rem_1fr] lg:gap-8">
+                    <x-skeleton class="aspect-[1.586] w-full max-w-[19rem] rounded-2xl" />
+                    <div class="flex min-w-0 flex-col gap-3">
+                        <x-skeleton class="h-8 w-1/2" />
+                        <x-skeleton class="h-5 w-24" />
+                        <x-skeleton class="mt-3 h-3.5 w-28" />
+                        <x-skeleton class="h-9 w-56" />
+                        <div class="mt-3 grid grid-cols-1 gap-3 border-t border-line pt-4 sm:grid-cols-3">
+                            @for ($i = 0; $i < 3; $i++)
+                                <div class="flex flex-col gap-2">
+                                    <x-skeleton class="h-3.5 w-3/4" />
+                                    <x-skeleton class="h-6 w-2/3" />
+                                </div>
+                            @endfor
+                        </div>
+                    </div>
+                </div>
+                <div class="size-10 shrink-0"></div>
+            </div>
+
+            <div class="mt-6 flex min-h-0 flex-1 flex-col gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <x-skeleton class="h-6 w-36" />
+                    <div class="flex gap-2">
+                        <x-skeleton class="h-8 w-44" />
+                        <x-skeleton class="h-8 w-28" />
+                        <x-skeleton class="h-8 w-36" />
+                    </div>
+                </div>
+                <div class="flex min-h-0 flex-1 flex-col gap-1 overflow-hidden rounded-xl border border-line bg-surface p-4">
+                    @for ($i = 0; $i < 6; $i++)
+                        <div class="flex items-center gap-4 py-2">
+                            <x-skeleton class="size-10 shrink-0 rounded-full" />
+                            <div class="flex flex-1 flex-col gap-2">
+                                <x-skeleton class="h-3.5 w-2/5" />
+                                <x-skeleton class="h-3 w-1/4" />
+                            </div>
+                            <x-skeleton class="h-3.5 w-24" />
+                        </div>
+                    @endfor
+                </div>
+            </div>
+        @else
+
         <div class="mt-4 flex shrink-0 items-center gap-2 sm:gap-4">
             <flux:button
                 variant="ghost"
@@ -467,11 +523,13 @@ new #[Title('Accounts')] class extends Component {
             <div
                 wire:key="account-hero-{{ $account->id }}"
                 wire:transition
-                class="relative grid min-w-0 flex-1 items-center gap-6 overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 sm:p-5 lg:grid-cols-[19rem_1fr] lg:gap-8"
+                class="t-fade relative grid min-w-0 flex-1 items-center gap-6 overflow-hidden rounded-2xl border border-line bg-surface p-4 sm:p-5 lg:grid-cols-[19rem_1fr] lg:gap-8"
             >
                 @if ($this->locked)
                     <x-plan-lock :delete-id="$account->id" />
                 @endif
+
+                <x-skeleton-overlay target="select,selectPrevious,selectNext" />
 
                 {{-- Conta desenhada, no mesmo estilo do cartão --}}
                 <div class="relative aspect-[1.586] w-full max-w-[19rem] overflow-hidden rounded-2xl bg-gradient-to-br p-5 text-white shadow-xl {{ $account->color->gradient() }}">
@@ -492,7 +550,7 @@ new #[Title('Accounts')] class extends Component {
                 <div class="min-w-0">
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0">
-                            <h2 class="break-words text-2xl font-semibold text-accent sm:text-3xl">{{ $account->name }}</h2>
+                            <h2 class="break-words text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{{ $account->name }}</h2>
                             <flux:badge size="sm" color="zinc" class="mt-2">{{ $account->type->label() }}</flux:badge>
                         </div>
 
@@ -510,28 +568,28 @@ new #[Title('Accounts')] class extends Component {
                         </flux:dropdown>
                     </div>
 
-                    <div class="mt-4 text-sm text-zinc-400">{{ __('Current balance') }}</div>
-                    <div @class(['break-words text-2xl font-semibold sm:text-3xl', 'text-white' => $balance >= 0, 'text-red-400' => $balance < 0])>
+                    <div class="mt-4 text-sm text-muted">{{ __('Current balance') }}</div>
+                    <div @class(['break-words text-2xl font-extrabold tracking-tight tabular-nums sm:text-3xl', 'text-ink' => $balance >= 0, 'text-neg' => $balance < 0]) data-countup="{{ $balance }}">
                         {{ Money::format($balance) }}
                     </div>
 
-                    <div class="mt-4 grid grid-cols-1 gap-3 border-t border-zinc-800 pt-4 sm:grid-cols-3 sm:gap-4">
+                    <div class="mt-4 grid grid-cols-1 gap-3 border-t border-line pt-4 sm:grid-cols-3 sm:gap-4">
                         <div class="min-w-0">
-                            <div class="text-sm text-zinc-400">{{ __('Income in the month') }}</div>
-                            <div class="mt-1 break-words text-lg font-semibold text-emerald-400 sm:text-xl">{{ Money::format($totals['income']) }}</div>
+                            <div class="text-sm text-muted">{{ __('Income in the month') }}</div>
+                            <div class="mt-1 break-words text-lg font-bold tabular-nums text-pos sm:text-xl" data-countup="{{ $totals['income'] }}">{{ Money::format($totals['income']) }}</div>
                         </div>
                         <div class="min-w-0">
-                            <div class="text-sm text-zinc-400">{{ __('Expenses in the month') }}</div>
-                            <div class="mt-1 break-words text-lg font-semibold text-red-400 sm:text-xl">{{ Money::format($totals['expense']) }}</div>
+                            <div class="text-sm text-muted">{{ __('Expenses in the month') }}</div>
+                            <div class="mt-1 break-words text-lg font-bold tabular-nums text-neg sm:text-xl" data-countup="{{ $totals['expense'] }}">{{ Money::format($totals['expense']) }}</div>
                         </div>
                         <div class="min-w-0">
-                            <div class="text-sm text-zinc-400">{{ __('Result of the month') }}</div>
-                            <div @class(['mt-1 break-words text-lg font-semibold sm:text-xl', 'text-emerald-400' => $net > 0, 'text-red-400' => $net < 0, 'text-white' => $net === 0])>
+                            <div class="text-sm text-muted">{{ __('Result of the month') }}</div>
+                            <div @class(['mt-1 break-words text-lg font-bold tabular-nums sm:text-xl', 'text-pos' => $net > 0, 'text-neg' => $net < 0, 'text-ink' => $net === 0]) data-countup="{{ $net }}" data-countup-plus>
                                 {{ $net > 0 ? '+' : '' }}{{ Money::format($net) }}
                             </div>
                             @if ($percent !== null)
-                                <div class="text-xs text-zinc-500">
-                                    {{ $percent > 0 ? '+' : '' }}{{ number_format($percent, 1, ',', '.') }}% {{ __('over the opening balance') }}
+                                <div class="text-xs text-muted">
+                                    <span data-countup="{{ $percent }}" data-countup-format="percent1" @if ($percent > 0) data-countup-plus @endif>{{ $percent > 0 ? '+' : '' }}{{ number_format($percent, 1, ',', '.') }}%</span> {{ __('over the opening balance') }}
                                 </div>
                             @endif
                         </div>
@@ -558,6 +616,7 @@ new #[Title('Accounts')] class extends Component {
             :recurring-count="$this->recurringTransactions->count()"
         />
         @endunless
+        @endif
     @endif
 
     <x-transaction-modals
@@ -644,9 +703,9 @@ new #[Title('Accounts')] class extends Component {
                             title="{{ $option->label() }}"
                             aria-label="{{ $option->label() }}"
                             @class([
-                                'size-8 rounded-full ring-offset-2 ring-offset-zinc-800 transition',
+                                'size-8 rounded-full ring-offset-2 ring-offset-white transition dark:ring-offset-zinc-800',
                                 $option->solid(),
-                                'ring-2 ring-white' => $color === $option->value,
+                                'ring-2 ring-zinc-900 dark:ring-white' => $color === $option->value,
                                 'opacity-70 hover:opacity-100' => $color !== $option->value,
                             ])
                         ></button>

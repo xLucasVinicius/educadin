@@ -9,6 +9,14 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 new #[Title('Performance')] class extends Component {
+    /** Os gráficos carregam logo depois da página abrir (wire:init), com esqueleto no lugar. */
+    public bool $ready = false;
+
+    public function load(): void
+    {
+        $this->ready = true;
+    }
+
     /** Seletores de cada card: anos ("2026") e meses ("2026-11"). */
     public string $annualYear = '';
 
@@ -280,35 +288,51 @@ new #[Title('Performance')] class extends Component {
     }
 }; ?>
 
-<section class="flex w-full flex-col gap-3">
+<section class="flex w-full flex-col gap-3 lg:h-[calc(100dvh-4rem)]" wire:init="load">
     <div>
-        <flux:heading size="xl" level="1">{{ __('Performance') }}</flux:heading>
-        <flux:subheading>{{ __('Understand how your money moved over time.') }}</flux:subheading>
+        <h1 class="text-2xl font-extrabold tracking-tight text-ink sm:text-[28px]">{{ __('Performance') }}</h1>
+        <p class="mt-1 text-sm text-muted">{{ __('Understand how your money moved over time.') }}</p>
         @unless ($this->fullHistory)
-            <div class="mt-2 flex items-center gap-2 text-xs text-zinc-400" data-test="history-locked">
-                <flux:icon.lock-closed class="size-3.5 text-red-400" />
+            <div class="mt-2 flex items-center gap-2 text-xs text-muted" data-test="history-locked">
+                <flux:icon.lock-closed class="size-3.5 text-neg" />
                 {{ __('The Free plan shows the current month and year. Premium unlocks the full history.') }}
-                <a href="{{ route('plans.index') }}" wire:navigate class="text-accent underline">{{ __('See plans') }}</a>
+                <a href="{{ route('plans.index') }}" wire:navigate class="font-semibold text-brand-ink underline underline-offset-4">{{ __('See plans') }}</a>
             </div>
         @endunless
     </div>
 
-    <div class="grid gap-3 md:grid-cols-3">
+    @if (! $ready)
+        {{-- Esqueleto: mesma grade e tamanhos dos cinco blocos --}}
+        <div class="grid gap-3 md:grid-cols-3 lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,1fr)_minmax(0,1.25fr)]" data-test="performance-skeleton">
+            @foreach (['md:col-span-2', '', 'md:col-span-2', ''] as $span)
+                <div class="{{ $span }} flex h-80 flex-col gap-3 rounded-2xl border border-line bg-surface p-4 lg:h-auto lg:min-h-0">
+                    <div class="flex justify-between">
+                        <x-skeleton class="h-4 w-44" />
+                        <x-skeleton class="h-7 w-24" />
+                    </div>
+                    <x-skeleton class="h-6 w-32" />
+                    <x-skeleton class="min-h-0 w-full flex-1" />
+                </div>
+            @endforeach
+        </div>
+    @else
+    <div class="grid gap-3 md:grid-cols-3 lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,1fr)]">
         {{-- Desempenho anual --}}
         @php
             $annual = $this->annualChart;
             $annualResult = $annual['income'] - $annual['expense'];
         @endphp
-        <div class="flex flex-col rounded-xl border border-zinc-800 bg-zinc-900/60 p-3 md:col-span-2" data-test="annual-card">
+        <div class="relative flex flex-col t-fade rounded-2xl border border-line bg-surface p-4 md:col-span-2 lg:min-h-0" data-test="annual-card">
+            <x-skeleton-overlay target="annualYear" />
             <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <flux:heading>{{ __('Annual performance') }}</flux:heading>
-                    <div @class(['text-xl font-semibold', 'text-emerald-400' => $annualResult > 0, 'text-red-400' => $annualResult < 0, 'text-white' => $annualResult === 0])>
+                    <div @class(['text-xl font-extrabold tabular-nums', 'text-pos' => $annualResult > 0, 'text-neg' => $annualResult < 0, 'text-ink' => $annualResult === 0]) data-countup="{{ $annualResult }}" data-countup-plus>
                         {{ $annualResult > 0 ? '+' : '' }}{{ Money::format($annualResult) }}
                     </div>
-                    <div class="text-xs text-zinc-500">
-                        {{ __('Income') }} <span class="text-emerald-400">{{ Money::format($annual['income']) }}</span>
-                        · {{ __('Expenses') }} <span class="text-red-400">{{ Money::format($annual['expense']) }}</span>
+                    <div class="text-xs text-muted">
+                        {{ __('Income') }} <span class="text-pos tabular-nums" data-countup="{{ $annual['income'] }}">{{ Money::format($annual['income']) }}</span>
+                        · {{ __('Expenses') }} <span class="text-neg tabular-nums" data-countup="{{ $annual['expense'] }}">{{ Money::format($annual['expense']) }}</span>
                     </div>
                 </div>
 
@@ -321,7 +345,7 @@ new #[Title('Performance')] class extends Component {
 
             <svg
                 viewBox="0 0 {{ $annual['width'] }} {{ $annual['height'] }}"
-                class="mt-2 w-full"
+                class="mt-2 w-full lg:min-h-0 lg:flex-1"
                 role="img"
                 aria-label="{{ __('Annual performance') }}"
                 x-data="{ active: null }"
@@ -329,21 +353,21 @@ new #[Title('Performance')] class extends Component {
                 wire:key="annual-chart-{{ $annual['year'] }}"
             >
                 @foreach ($annual['ticks'] as $tick)
-                    <line x1="{{ $annual['left'] }}" x2="{{ $annual['width'] - $annual['right'] }}" y1="{{ $tick['y'] }}" y2="{{ $tick['y'] }}" stroke="#27272a" />
-                    <text x="{{ $annual['left'] - 8 }}" y="{{ $tick['y'] + 4 }}" text-anchor="end" fill="#a1a1aa" font-size="11">{{ $tick['label'] }}</text>
+                    <line x1="{{ $annual['left'] }}" x2="{{ $annual['width'] - $annual['right'] }}" y1="{{ $tick['y'] }}" y2="{{ $tick['y'] }}" style="stroke: var(--site-line)" />
+                    <text x="{{ $annual['left'] - 8 }}" y="{{ $tick['y'] + 4 }}" text-anchor="end" style="fill: var(--site-muted)" font-size="11">{{ $tick['label'] }}</text>
                 @endforeach
 
                 @foreach ($annual['months'] as $m)
-                    <rect x="{{ $m['incomeX'] }}" y="{{ $m['incomeY'] }}" width="{{ $annual['barWidth'] }}" height="{{ $annual['bottom'] - $m['incomeY'] }}" rx="2" fill="#34d399" data-test="bar-income-{{ $m['i'] }}" />
-                    <rect x="{{ $m['expenseX'] }}" y="{{ $m['expenseY'] }}" width="{{ $annual['barWidth'] }}" height="{{ $annual['bottom'] - $m['expenseY'] }}" rx="2" fill="#f87171" data-test="bar-expense-{{ $m['i'] }}" />
-                    <text x="{{ $m['center'] }}" y="{{ $annual['bottom'] + 20 }}" text-anchor="middle" fill="#a1a1aa" font-size="12">{{ $m['label'] }}</text>
+                    <rect x="{{ $m['incomeX'] }}" y="{{ $m['incomeY'] }}" width="{{ $annual['barWidth'] }}" height="{{ $annual['bottom'] - $m['incomeY'] }}" rx="2" class="t-bar-svg" style="fill: var(--site-pos); --t-delay: {{ 120 + $m['i'] * 50 }}ms" data-test="bar-income-{{ $m['i'] }}" />
+                    <rect x="{{ $m['expenseX'] }}" y="{{ $m['expenseY'] }}" width="{{ $annual['barWidth'] }}" height="{{ $annual['bottom'] - $m['expenseY'] }}" rx="2" class="t-bar-svg" style="fill: var(--site-neg); --t-delay: {{ 150 + $m['i'] * 50 }}ms" data-test="bar-expense-{{ $m['i'] }}" />
+                    <text x="{{ $m['center'] }}" y="{{ $annual['bottom'] + 20 }}" text-anchor="middle" style="fill: var(--site-muted)" font-size="12">{{ $m['label'] }}</text>
                 @endforeach
 
                 @foreach ($annual['months'] as $m)
                     <rect
                         x="{{ $m['center'] - $m['column'] / 2 }}" y="{{ $annual['top'] }}" width="{{ $m['column'] }}" height="{{ $annual['bottom'] - $annual['top'] + 24 }}"
                         fill="transparent" x-on:mouseenter="active = {{ $m['i'] }}" x-on:touchstart.passive="active = {{ $m['i'] }}"
-                        x-bind:fill="active === {{ $m['i'] }} ? 'rgba(255,255,255,0.05)' : 'transparent'"
+                        x-bind:fill="active === {{ $m['i'] }} ? 'rgba(127,127,127,0.10)' : 'transparent'"
                     />
                 @endforeach
 
@@ -354,31 +378,32 @@ new #[Title('Performance')] class extends Component {
                         $tipX = max(4, min($m['center'] - $tipW / 2, $annual['width'] - $tipW - 4));
                     @endphp
                     <g style="display: none" x-show="active === {{ $m['i'] }}" pointer-events="none" data-test="annual-tooltip-{{ $m['i'] }}">
-                        <rect x="{{ $tipX }}" y="2" width="{{ $tipW }}" height="{{ $tipH }}" rx="6" fill="#27272a" stroke="#3f3f46" />
-                        <text x="{{ $tipX + 10 }}" y="19" fill="#a1a1aa" font-size="11">{{ $m['full'] }}</text>
-                        <text x="{{ $tipX + 10 }}" y="36" fill="#34d399" font-size="12">{{ __('Income') }}: {{ Money::format($m['income']) }}</text>
-                        <text x="{{ $tipX + 10 }}" y="50" fill="#f87171" font-size="12">{{ __('Expenses') }}: {{ Money::format($m['expense']) }}</text>
-                        <text x="{{ $tipX + 10 }}" y="63" fill="#ffffff" font-size="12" font-weight="600">{{ __('Result') }}: {{ Money::format($m['result']) }}</text>
+                        <rect x="{{ $tipX }}" y="2" width="{{ $tipW }}" height="{{ $tipH }}" rx="6" style="fill: var(--site-surface-2); stroke: var(--site-line)" />
+                        <text x="{{ $tipX + 10 }}" y="19" style="fill: var(--site-muted)" font-size="11">{{ $m['full'] }}</text>
+                        <text x="{{ $tipX + 10 }}" y="36" style="fill: var(--site-pos)" font-size="12">{{ __('Income') }}: {{ Money::format($m['income']) }}</text>
+                        <text x="{{ $tipX + 10 }}" y="50" style="fill: var(--site-neg)" font-size="12">{{ __('Expenses') }}: {{ Money::format($m['expense']) }}</text>
+                        <text x="{{ $tipX + 10 }}" y="63" style="fill: var(--site-ink)" font-size="12" font-weight="600">{{ __('Result') }}: {{ Money::format($m['result']) }}</text>
                     </g>
                 @endforeach
             </svg>
 
-            <div class="flex shrink-0 justify-center gap-4 text-xs text-zinc-400">
-                <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-emerald-400"></span>{{ __('Income') }}</span>
-                <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-red-400"></span>{{ __('Expenses') }}</span>
+            <div class="flex shrink-0 justify-center gap-4 text-xs text-muted">
+                <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-pos"></span>{{ __('Income') }}</span>
+                <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-neg"></span>{{ __('Expenses') }}</span>
             </div>
         </div>
 
-        <div class="flex flex-col gap-3">
+        <div class="flex flex-col gap-3 lg:min-h-0">
             {{-- Comparativo com o mês anterior --}}
             @php
                 $comparison = $this->comparison;
             @endphp
-            <div class="flex flex-col rounded-xl border border-zinc-800 bg-zinc-900/60 p-3" data-test="comparison-card">
+            <div class="relative flex flex-col t-fade rounded-2xl border border-line bg-surface p-4 lg:min-h-0 lg:flex-1 lg:py-3" data-test="comparison-card">
+            <x-skeleton-overlay target="compareMonth" />
                 <div class="flex items-start justify-between gap-3">
                     <div>
                         <flux:heading>{{ __('Compared to the previous month') }}</flux:heading>
-                        <div class="text-xs text-zinc-500">{{ $comparison['month'] }} {{ __('vs') }} {{ $comparison['previous'] }}</div>
+                        <div class="text-xs text-muted">{{ $comparison['month'] }} {{ __('vs') }} {{ $comparison['previous'] }}</div>
                     </div>
 
                     <flux:select wire:model.live="compareMonth" size="sm" class="!w-32" :disabled="! $this->fullHistory" :aria-label="__('Month')">
@@ -388,82 +413,42 @@ new #[Title('Performance')] class extends Component {
                     </flux:select>
                 </div>
 
-                <ul class="mt-2 space-y-2">
+                <ul class="mt-2 divide-y divide-line">
                     @foreach ($comparison['rows'] as $row)
-                        <li wire:key="compare-{{ $row['key'] }}" data-test="compare-{{ $row['key'] }}">
-                            <div class="flex items-baseline justify-between gap-2">
-                                <span class="text-sm text-zinc-400">{{ $row['label'] }}</span>
+                        <li wire:key="compare-{{ $row['key'] }}" data-test="compare-{{ $row['key'] }}" class="flex items-center justify-between gap-3 py-1.5">
+                            <div class="min-w-0">
+                                <div class="text-sm text-muted">{{ $row['label'] }}</div>
+                                <div class="text-xs text-muted">{{ __('Previous month') }}: {{ Money::format($row['previous']) }}</div>
+                            </div>
+                            <div class="shrink-0 text-right">
+                                <div class="text-lg font-extrabold tabular-nums text-ink" data-countup="{{ $row['current'] }}">{{ Money::format($row['current']) }}</div>
                                 @if ($row['variation'] === null)
-                                    <span class="text-xs text-zinc-500">{{ __('No base to compare') }}</span>
+                                    <span class="text-xs text-muted">{{ __('No base to compare') }}</span>
                                 @else
-                                    <span @class(['text-xs font-medium', 'text-emerald-400' => $row['good'] === true, 'text-red-400' => $row['good'] === false, 'text-zinc-400' => $row['good'] === null])>
+                                    <span @class(['text-xs font-medium', 'text-pos' => $row['good'] === true, 'text-neg' => $row['good'] === false, 'text-muted' => $row['good'] === null])>
                                         {{ $row['variation'] > 0 ? '▲ +' : ($row['variation'] < 0 ? '▼ ' : '') }}{{ number_format($row['variation'], 1, ',', '.') }}%
                                     </span>
                                 @endif
                             </div>
-                            <div class="text-xl font-semibold text-white">{{ Money::format($row['current']) }}</div>
-                            <div class="text-xs text-zinc-500">{{ __('Previous month') }}: {{ Money::format($row['previous']) }}</div>
                         </li>
                     @endforeach
                 </ul>
             </div>
 
-            {{-- Controle de gastos --}}
-            @php
-                $control = $this->control;
-            @endphp
-            <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-3" data-test="control-card">
-                <div class="flex items-start justify-between gap-3">
-                    <flux:heading>{{ __('Spending control') }}</flux:heading>
-
-                    <flux:select wire:model.live="controlMonth" size="sm" class="!w-32" :disabled="! $this->fullHistory" :aria-label="__('Month')">
-                        @foreach ($this->monthOptions as $value => $label)
-                            <flux:select.option value="{{ $value }}">{{ $label }}</flux:select.option>
-                        @endforeach
-                    </flux:select>
-                </div>
-
-                @if ($control['total'] === 0)
-                    <div class="py-3 text-center text-sm text-zinc-500">{{ __('No expenses in this month.') }}</div>
-                @else
-                    <div class="mt-2 space-y-2.5">
-                        <div data-test="control-essential">
-                            <div class="flex items-baseline justify-between text-sm">
-                                <span class="font-medium text-emerald-400">{{ __('Essential expenses') }}</span>
-                                <span class="font-semibold text-emerald-400">{{ number_format($control['essentialPercent'], 1, ',', '.') }}%</span>
-                            </div>
-                            <div class="mt-1 h-2.5 overflow-hidden rounded-full bg-zinc-800">
-                                <div class="h-full rounded-full bg-emerald-400" style="width: {{ $control['essentialPercent'] }}%"></div>
-                            </div>
-                            <div class="text-xs text-zinc-400">{{ Money::format($control['essential']) }}</div>
-                        </div>
-
-                        <div data-test="control-other">
-                            <div class="flex items-baseline justify-between text-sm">
-                                <span class="font-medium text-amber-400">{{ __('Non-essential expenses') }}</span>
-                                <span class="font-semibold text-amber-400">{{ number_format($control['otherPercent'], 1, ',', '.') }}%</span>
-                            </div>
-                            <div class="mt-1 h-2.5 overflow-hidden rounded-full bg-zinc-800">
-                                <div class="h-full rounded-full bg-amber-400" style="width: {{ $control['otherPercent'] }}%"></div>
-                            </div>
-                            <div class="text-xs text-zinc-400">{{ Money::format($control['other']) }}</div>
-                        </div>
-                    </div>
-                @endif
-            </div>
         </div>
     </div>
 
-    <div class="grid gap-3 md:grid-cols-3">
+    <div class="grid gap-3 md:grid-cols-3 lg:min-h-0 lg:flex-[1.25] lg:grid-rows-[minmax(0,1fr)]">
         {{-- Categorias por mês --}}
         @php
             $cat = $this->categoryChart;
         @endphp
-        <div class="flex flex-col rounded-xl border border-zinc-800 bg-zinc-900/60 p-3 md:col-span-2" data-test="categories-card">
+        <div class="relative flex flex-col t-fade rounded-2xl border border-line bg-surface p-4 md:col-span-2 lg:min-h-0" data-test="categories-card">
+            <x-skeleton-overlay target="categoryYear" />
             <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <flux:heading>{{ __('Categories by month') }}</flux:heading>
-                    <div class="text-xs text-zinc-500">{{ __('Accounts and cards together') }}</div>
+                    <div class="text-xs text-muted">{{ __('Accounts and cards together') }}</div>
                 </div>
 
                 <flux:select wire:model.live="categoryYear" size="sm" class="!w-28" :disabled="! $this->fullHistory" :aria-label="__('Year')">
@@ -474,9 +459,10 @@ new #[Title('Performance')] class extends Component {
             </div>
 
             @if ($cat['series'] === [])
-                <div class="flex flex-1 items-center justify-center text-sm text-zinc-500">{{ __('No expenses in this year.') }}</div>
+                <div class="flex flex-1 items-center justify-center text-sm text-muted">{{ __('No expenses in this year.') }}</div>
             @else
                 <div
+                    class="flex min-h-0 flex-1 flex-col"
                     wire:key="category-chart-{{ $cat['year'] }}"
                     x-data="{
                         visible: @js(array_column($cat['series'], 'key')),
@@ -493,7 +479,7 @@ new #[Title('Performance')] class extends Component {
                             <button
                                 type="button"
                                 x-on:click="toggle('{{ $s['key'] }}')"
-                                x-bind:class="visible.includes('{{ $s['key'] }}') ? 'border-zinc-600 text-white' : 'border-zinc-800 text-zinc-500 opacity-60'"
+                                x-bind:class="visible.includes('{{ $s['key'] }}') ? 'border-line bg-surface-2 text-ink' : 'border-line text-muted opacity-60'"
                                 x-bind:aria-pressed="visible.includes('{{ $s['key'] }}')"
                                 class="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs"
                                 data-test="category-toggle-{{ $s['key'] }}"
@@ -506,13 +492,13 @@ new #[Title('Performance')] class extends Component {
 
                     <div class="mt-1 min-h-[1.5rem] shrink-0 text-xs" data-test="category-info">
                         <template x-if="active === null">
-                            <span class="text-zinc-500">{{ __('Hover over a month to see the values.') }}</span>
+                            <span class="text-muted">{{ __('Hover over a month to see the values.') }}</span>
                         </template>
                         <template x-if="active !== null">
                             <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-                                <span class="font-medium text-white" x-text="rows[active].full"></span>
+                                <span class="font-semibold text-ink" x-text="rows[active].full"></span>
                                 <template x-for="s in series.filter(s => visible.includes(s.key))" x-bind:key="s.key">
-                                    <span class="flex items-center gap-1.5 text-zinc-300">
+                                    <span class="flex items-center gap-1.5 text-ink">
                                         <span class="size-2 rounded-full" x-bind:style="'background-color:' + s.color"></span>
                                         <span x-text="s.label + ': ' + rows[active].values[s.key]"></span>
                                     </span>
@@ -523,26 +509,26 @@ new #[Title('Performance')] class extends Component {
 
                     <svg
                         viewBox="0 0 {{ $cat['width'] }} {{ $cat['height'] }}"
-                        class="w-full"
+                        class="w-full lg:min-h-0 lg:flex-1"
                         role="img"
                         aria-label="{{ __('Categories by month') }}"
                         x-on:mouseleave="active = null"
                     >
                         @foreach ($cat['ticks'] as $tick)
-                            <line x1="{{ $cat['left'] }}" x2="{{ $cat['width'] - $cat['right'] }}" y1="{{ $tick['y'] }}" y2="{{ $tick['y'] }}" stroke="#27272a" />
-                            <text x="{{ $cat['left'] - 8 }}" y="{{ $tick['y'] + 4 }}" text-anchor="end" fill="#a1a1aa" font-size="11">{{ $tick['label'] }}</text>
+                            <line x1="{{ $cat['left'] }}" x2="{{ $cat['width'] - $cat['right'] }}" y1="{{ $tick['y'] }}" y2="{{ $tick['y'] }}" style="stroke: var(--site-line)" />
+                            <text x="{{ $cat['left'] - 8 }}" y="{{ $tick['y'] + 4 }}" text-anchor="end" style="fill: var(--site-muted)" font-size="11">{{ $tick['label'] }}</text>
                         @endforeach
 
                         @foreach ($cat['months'] as $m)
-                            <text x="{{ $m['x'] }}" y="{{ $cat['bottom'] + 20 }}" text-anchor="middle" fill="#a1a1aa" font-size="12">{{ $m['label'] }}</text>
+                            <text x="{{ $m['x'] }}" y="{{ $cat['bottom'] + 20 }}" text-anchor="middle" style="fill: var(--site-muted)" font-size="12">{{ $m['label'] }}</text>
                             <line x1="{{ $m['x'] }}" x2="{{ $m['x'] }}" y1="{{ $cat['top'] }}" y2="{{ $cat['bottom'] }}" stroke="#f2a900" stroke-opacity="0.35" stroke-dasharray="3 3" style="display: none" x-show="active === {{ $m['i'] }}" />
                         @endforeach
 
                         @foreach ($cat['series'] as $s)
                             <g x-show="visible.includes('{{ $s['key'] }}')" data-test="category-line-{{ $s['key'] }}">
-                                <polyline points="{{ $s['line'] }}" fill="none" stroke="{{ $s['color'] }}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+                                <polyline points="{{ $s['line'] }}" fill="none" stroke="{{ $s['color'] }}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" pathLength="1" class="t-line-draw" />
                                 @foreach ($s['points'] as $i => $p)
-                                    <circle cx="{{ $p['x'] }}" cy="{{ $p['y'] }}" r="3" fill="{{ $s['color'] }}" stroke="#1f1f1f" stroke-width="1.5" x-bind:r="active === {{ $i }} ? 5 : 3" />
+                                    <circle cx="{{ $p['x'] }}" cy="{{ $p['y'] }}" r="3" fill="{{ $s['color'] }}" class="t-pop" style="stroke: var(--site-surface); --t-delay: {{ 150 + (int) round($i / max(1, count($s['points']) - 1) * 1300) }}ms" stroke-width="1.5" x-bind:r="active === {{ $i }} ? 5 : 3" />
                                 @endforeach
                             </g>
                         @endforeach
@@ -562,7 +548,54 @@ new #[Title('Performance')] class extends Component {
         </div>
 
         {{-- Despesas por categoria --}}
-        <div class="flex flex-col rounded-xl border border-zinc-800 bg-zinc-900/60 p-3" data-test="spending-card">
+        <div class="flex flex-col gap-3 lg:min-h-0">
+            {{-- Controle de gastos --}}
+            @php
+                $control = $this->control;
+            @endphp
+            <div class="relative t-fade rounded-2xl border border-line bg-surface p-4 lg:py-3" data-test="control-card">
+            <x-skeleton-overlay target="controlMonth" />
+                <div class="flex items-start justify-between gap-3">
+                    <flux:heading>{{ __('Spending control') }}</flux:heading>
+
+                    <flux:select wire:model.live="controlMonth" size="sm" class="!w-32" :disabled="! $this->fullHistory" :aria-label="__('Month')">
+                        @foreach ($this->monthOptions as $value => $label)
+                            <flux:select.option value="{{ $value }}">{{ $label }}</flux:select.option>
+                        @endforeach
+                    </flux:select>
+                </div>
+
+                @if ($control['total'] === 0)
+                    <div class="py-3 text-center text-sm text-muted">{{ __('No expenses in this month.') }}</div>
+                @else
+                    <div class="mt-2 space-y-2.5">
+                        <div data-test="control-essential">
+                            <div class="flex items-baseline justify-between text-sm">
+                                <span class="font-medium text-pos">{{ __('Essential expenses') }}</span>
+                                <span class="font-semibold tabular-nums text-pos" data-countup="{{ $control['essentialPercent'] }}" data-countup-format="percent1">{{ number_format($control['essentialPercent'], 1, ',', '.') }}%</span>
+                            </div>
+                            <div class="mt-1 h-2.5 overflow-hidden rounded-full bg-surface-2">
+                                <div class="t-progress h-full rounded-full bg-pos" style="width: {{ $control['essentialPercent'] }}%"></div>
+                            </div>
+                            <div class="text-xs tabular-nums text-muted" data-countup="{{ $control['essential'] }}">{{ Money::format($control['essential']) }}</div>
+                        </div>
+
+                        <div data-test="control-other">
+                            <div class="flex items-baseline justify-between text-sm">
+                                <span class="font-medium text-amber-600 dark:text-amber-400">{{ __('Non-essential expenses') }}</span>
+                                <span class="font-semibold tabular-nums text-amber-600 dark:text-amber-400" data-countup="{{ $control['otherPercent'] }}" data-countup-format="percent1">{{ number_format($control['otherPercent'], 1, ',', '.') }}%</span>
+                            </div>
+                            <div class="mt-1 h-2.5 overflow-hidden rounded-full bg-surface-2">
+                                <div class="t-progress h-full rounded-full bg-amber-400" style="width: {{ $control['otherPercent'] }}%"></div>
+                            </div>
+                            <div class="text-xs tabular-nums text-muted" data-countup="{{ $control['other'] }}">{{ Money::format($control['other']) }}</div>
+                        </div>
+                    </div>
+                @endif
+            </div>
+
+        <div class="relative flex flex-col t-fade rounded-2xl border border-line bg-surface p-4 lg:min-h-0 lg:flex-1" data-test="spending-card">
+            <x-skeleton-overlay target="donutMonth" />
             <div class="flex items-start justify-between gap-3">
                 <flux:heading>{{ __('Spending by category') }}</flux:heading>
 
@@ -574,36 +607,40 @@ new #[Title('Performance')] class extends Component {
             </div>
 
             @if ($this->spending === [])
-                <div class="flex flex-1 items-center justify-center text-sm text-zinc-500">{{ __('No expenses in this month.') }}</div>
+                <div class="flex flex-1 items-center justify-center text-sm text-muted">{{ __('No expenses in this month.') }}</div>
             @else
-                <div class="mt-2 flex flex-1 flex-col items-center gap-3">
+                <div class="mt-2 flex flex-1 items-center gap-4">
                     <svg viewBox="-1 -1 38 38" class="size-24 shrink-0 -rotate-90 overflow-visible" role="img" aria-label="{{ __('Spending by category') }}">
-                        <circle cx="18" cy="18" r="15.9155" fill="none" stroke="#27272a" stroke-width="5" />
+                        <circle cx="18" cy="18" r="15.9155" fill="none" style="stroke: var(--site-line)" stroke-width="5" />
                         @foreach ($this->spending as $slice)
                             <circle
                                 cx="18" cy="18" r="15.9155" fill="none"
                                 stroke="{{ $slice['color'] }}" stroke-width="5"
                                 stroke-dasharray="{{ round($slice['share'], 3) }} {{ round(100 - $slice['share'], 3) }}"
                                 stroke-dashoffset="{{ round(-$slice['start'], 3) }}"
+                                class="t-donut"
+                                style="--dash: {{ round($slice['share'], 3) }} {{ round(100 - $slice['share'], 3) }}; --t-delay: {{ (int) round($slice['start'] * 9) }}ms"
                             >
                                 <title>{{ $slice['label'] }}: {{ Money::format($slice['amount']) }}</title>
                             </circle>
                         @endforeach
                     </svg>
 
-                    <ul class="w-full space-y-1 text-xs">
+                    <ul class="min-w-0 flex-1 space-y-1 text-xs">
                         @foreach ($this->spending as $slice)
                             <li class="flex items-center gap-2">
                                 <span class="size-2.5 shrink-0 rounded-full" style="background-color: {{ $slice['color'] }}"></span>
-                                <span class="flex-1 truncate text-zinc-300">{{ $slice['label'] }}</span>
-                                <span class="text-zinc-500">{{ number_format($slice['percent'], 1, ',', '.') }}%</span>
-                                <span class="w-20 text-right font-medium text-white">{{ Money::format($slice['amount']) }}</span>
+                                <span class="flex-1 truncate text-ink">{{ $slice['label'] }}</span>
+                                <span class="tabular-nums text-muted" data-countup="{{ $slice['percent'] }}" data-countup-format="percent1">{{ number_format($slice['percent'], 1, ',', '.') }}%</span>
+                                <span class="w-20 text-right font-semibold tabular-nums text-ink" data-countup="{{ $slice['amount'] }}">{{ Money::format($slice['amount']) }}</span>
                             </li>
                         @endforeach
                     </ul>
                 </div>
             @endif
         </div>
+        </div>
     </div>
+    @endif
 
 </section>

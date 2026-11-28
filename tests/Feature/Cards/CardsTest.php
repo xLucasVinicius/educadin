@@ -27,7 +27,7 @@ test('credit card can be created', function () {
     $account = Account::factory()->for($user)->create();
     $this->actingAs($user);
 
-    Livewire::test('pages::cards.index')
+    Livewire::test('pages::cards.index')->call('load')
         ->set('name', 'Nubank')
         ->set('type', 'credit')
         ->set('accountId', (string) $account->id)
@@ -50,7 +50,7 @@ test('debit card ignores credit fields', function () {
     $account = Account::factory()->for($user)->create();
     $this->actingAs($user);
 
-    Livewire::test('pages::cards.index')
+    Livewire::test('pages::cards.index')->call('load')
         ->set('name', 'Itaú Débito')
         ->set('type', 'debit')
         ->set('accountId', (string) $account->id)
@@ -70,7 +70,7 @@ test('credit card requires limit and days', function (array $data, string $field
     $account = Account::factory()->for($user)->create();
     $this->actingAs($user);
 
-    Livewire::test('pages::cards.index')
+    Livewire::test('pages::cards.index')->call('load')
         ->set('name', 'Cartao')
         ->set('type', 'credit')
         ->set('accountId', (string) $account->id)
@@ -94,11 +94,11 @@ test('name is required and unique per user', function () {
     Card::factory()->for($user)->create(['name' => 'Nubank', 'account_id' => $account->id]);
     $this->actingAs($user);
 
-    Livewire::test('pages::cards.index')
+    Livewire::test('pages::cards.index')->call('load')
         ->set('name', '')->set('type', 'debit')->set('accountId', (string) $account->id)
         ->call('save')->assertHasErrors(['name']);
 
-    Livewire::test('pages::cards.index')
+    Livewire::test('pages::cards.index')->call('load')
         ->set('name', 'Nubank')->set('type', 'debit')->set('accountId', (string) $account->id)
         ->call('save')->assertHasErrors(['name']);
 });
@@ -108,7 +108,7 @@ test('card cannot be linked to another user account', function () {
     $foreignAccount = Account::factory()->create();
     $this->actingAs($user);
 
-    Livewire::test('pages::cards.index')
+    Livewire::test('pages::cards.index')->call('load')
         ->set('name', 'Cartao')
         ->set('type', 'debit')
         ->set('accountId', (string) $foreignAccount->id)
@@ -125,7 +125,7 @@ test('own card can be edited', function () {
     ]);
     $this->actingAs($user);
 
-    Livewire::test('pages::cards.index')
+    Livewire::test('pages::cards.index')->call('load')
         ->call('edit', $card->id)
         ->assertSet('name', 'Velho')
         ->assertSet('creditLimit', '1.000,00')
@@ -144,8 +144,8 @@ test('foreign cards cannot be edited or deleted', function () {
     $foreign = Card::factory()->create();
     $this->actingAs($user);
 
-    Livewire::test('pages::cards.index')->call('edit', $foreign->id)->assertNotFound();
-    Livewire::test('pages::cards.index')->call('confirmDelete', $foreign->id)->assertNotFound();
+    Livewire::test('pages::cards.index')->call('load')->call('edit', $foreign->id)->assertNotFound();
+    Livewire::test('pages::cards.index')->call('load')->call('confirmDelete', $foreign->id)->assertNotFound();
 
     expect($foreign->fresh())->not->toBeNull();
 });
@@ -155,7 +155,7 @@ test('own card can be deleted', function () {
     $card = Card::factory()->for($user)->create();
     $this->actingAs($user);
 
-    Livewire::test('pages::cards.index')
+    Livewire::test('pages::cards.index')->call('load')
         ->call('confirmDelete', $card->id)
         ->call('delete')
         ->assertHasNoErrors();
@@ -168,7 +168,7 @@ test('account with linked cards cannot be deleted', function () {
     $card = Card::factory()->for($user)->create();
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->call('confirmDelete', $card->account_id)
         ->call('delete');
 
@@ -183,4 +183,17 @@ test('deleting a user also removes accounts and cards', function () {
 
     expect(Card::find($card->id))->toBeNull()
         ->and(Account::find($card->account_id))->toBeNull();
+});
+
+test('the cards page opens with a skeleton and loads the card right after', function () {
+    $user = User::factory()->create();
+    Card::factory()->for($user)->credit()->create(['name' => 'Cartao Esqueleto', 'credit_limit' => 250000]);
+    $this->actingAs($user);
+
+    Livewire::test('pages::cards.index')
+        ->assertSee('data-test="cards-skeleton"', false)
+        ->assertSee('Cartao Esqueleto')
+        ->call('load')
+        ->assertDontSee('data-test="cards-skeleton"', false)
+        ->assertSee(\App\Support\Money::format(250000), false);
 });

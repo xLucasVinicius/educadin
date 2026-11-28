@@ -111,15 +111,29 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
-     * Endereço da foto de perfil (somente do próprio usuário logado), ou null
-     * quando vale a foto padrão. O número na URL força o navegador a recarregar
-     * quando a foto muda.
+     * Endereço da foto de perfil, ou null quando vale a foto padrão.
+     * Para o próprio usuário logado, a rota privada; para qualquer outro caso
+     * (tela de login, contas salvas, troca de perfil), um link assinado que
+     * vale até o fim do dia seguinte. O número na URL força o navegador a
+     * recarregar quando a foto muda.
      */
     public function avatarUrl(): ?string
     {
-        return $this->avatar_path
-            ? route('profile.photo', ['v' => substr(md5($this->avatar_path), 0, 8)])
-            : null;
+        if (! $this->avatar_path) {
+            return null;
+        }
+
+        $version = substr(md5($this->avatar_path), 0, 8);
+
+        if (auth()->id() === $this->id) {
+            return route('profile.photo', ['v' => $version]);
+        }
+
+        return \Illuminate\Support\Facades\URL::temporarySignedRoute(
+            'avatars.show',
+            now()->addDay()->endOfDay(),
+            ['user' => $this->id, 'v' => $version],
+        );
     }
 
     /**

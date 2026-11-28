@@ -24,7 +24,7 @@ test('a transfer moves the balance from the active account to the destination', 
     [$a, $b] = twoAccounts($user);
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->call('createTransfer')
         ->set('transferTo', (string) $b->id)
         ->set('transferAmount', '300,50')
@@ -50,7 +50,7 @@ test('transfers do not count as income or expense and keep the total balance', f
     Transfer::factory()->between($a, $b)->create(['amount' => 40000, 'date' => transferDate()]);
     $this->actingAs($user);
 
-    $accounts = Livewire::test('pages::accounts.index');
+    $accounts = Livewire::test('pages::accounts.index')->call('load');
     expect($accounts->instance()->monthTotals)->toBe(['income' => 0, 'expense' => 0]);
 
     $dashboard = Livewire::test('pages::dashboard');
@@ -64,7 +64,7 @@ test('the transfer appears on both accounts with the right direction', function 
     Transfer::factory()->between($a, $b)->create(['amount' => 40000, 'date' => transferDate()]);
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->assertSee('Transferência para B Destino')
         ->call('selectNext')
         ->assertSee('Transferência de A Origem');
@@ -75,7 +75,7 @@ test('transfer to the same account is rejected', function () {
     [$a] = twoAccounts($user);
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->set('transferTo', (string) $a->id)
         ->set('transferAmount', '10,00')
         ->set('transferDate', transferDate())
@@ -91,7 +91,7 @@ test('transfer to an account of another user is rejected', function () {
     $foreign = Account::factory()->create();
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->set('transferTo', (string) $foreign->id)
         ->set('transferAmount', '10,00')
         ->set('transferDate', transferDate())
@@ -106,7 +106,7 @@ test('invalid amounts are rejected', function (string $amount) {
     [, $b] = twoAccounts($user);
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->set('transferTo', (string) $b->id)
         ->set('transferAmount', $amount)
         ->set('transferDate', transferDate())
@@ -122,7 +122,7 @@ test('a transfer can be deleted and balances return', function () {
     $transfer = Transfer::factory()->between($a, $b)->create(['amount' => 40000, 'date' => transferDate()]);
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->call('confirmDeleteTransfer', $transfer->id)
         ->call('deleteTransfer');
 
@@ -136,7 +136,7 @@ test('foreign transfers cannot be deleted', function () {
     $foreign = Transfer::factory()->create();
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')->call('confirmDeleteTransfer', $foreign->id)->assertNotFound();
+    Livewire::test('pages::accounts.index')->call('load')->call('confirmDeleteTransfer', $foreign->id)->assertNotFound();
 
     expect(Transfer::count())->toBe(1);
 });
@@ -147,7 +147,7 @@ test('the opening balance of the month includes earlier transfers', function () 
     Transfer::factory()->between($a, $b)->create(['amount' => 40000, 'date' => now()->startOfMonth()->subDay()->toDateString()]);
     $this->actingAs($user);
 
-    expect(Livewire::test('pages::accounts.index')->instance()->openingBalance)->toBe(60000);
+    expect(Livewire::test('pages::accounts.index')->call('load')->instance()->openingBalance)->toBe(60000);
 });
 
 test('transfers only exist with at least two accounts', function () {
@@ -155,7 +155,7 @@ test('transfers only exist with at least two accounts', function () {
     Account::factory()->for($user)->create();
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')->call('createTransfer')->assertNotFound();
+    Livewire::test('pages::accounts.index')->call('load')->call('createTransfer')->assertNotFound();
 });
 
 test('deleting an account removes its transfers', function () {
@@ -164,7 +164,7 @@ test('deleting an account removes its transfers', function () {
     Transfer::factory()->between($a, $b)->create(['amount' => 40000, 'date' => transferDate()]);
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->call('confirmDelete', $a->id)
         ->call('delete');
 

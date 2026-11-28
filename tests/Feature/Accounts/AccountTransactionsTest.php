@@ -18,7 +18,7 @@ test('income and expense can be created with amounts converted to cents', functi
     $account = Account::factory()->for($user)->create();
     $this->actingAs($user);
 
-    $component = Livewire::test('pages::accounts.index')
+    $component = Livewire::test('pages::accounts.index')->call('load')
         ->call('createTransaction')
         ->set('kind', 'income')
         ->set('description', 'Salário')
@@ -60,7 +60,9 @@ test('current balance is initial balance plus income minus expenses', function (
 
     $this->actingAs($user)
         ->get(route('accounts.index'))
-        ->assertOk()
+        ->assertOk();
+
+    Livewire::test('pages::accounts.index')->call('load')
         ->assertSee(Money::format(130000), false);
 });
 
@@ -72,7 +74,7 @@ test('card transactions do not appear on the account page nor change its balance
 
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')->assertDontSee('Compra no cartao');
+    Livewire::test('pages::accounts.index')->call('load')->assertDontSee('Compra no cartao');
 
     expect($account->fresh()->currentBalance())->toBe(100000);
 });
@@ -82,7 +84,7 @@ test('transaction validation rules are enforced', function (array $data, string 
     Account::factory()->for($user)->create();
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->set('kind', $data['kind'] ?? 'expense')
         ->set('description', $data['description'] ?? 'Teste')
         ->set('amount', $data['amount'] ?? '10,00')
@@ -109,7 +111,7 @@ test('only the selected month is listed and months can be navigated', function (
     Transaction::factory()->forAccount($account)->create(['description' => 'Compra antiga', 'date' => monthDay(1, 1)]);
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->assertSee('Compra deste mes')
         ->assertDontSee('Compra antiga')
         ->call('previousMonth')
@@ -127,7 +129,7 @@ test('month totals only count the selected month', function () {
     Transaction::factory()->forAccount($account)->create(['amount' => 99999, 'date' => monthDay(1, 1)]);
     $this->actingAs($user);
 
-    $component = Livewire::test('pages::accounts.index');
+    $component = Livewire::test('pages::accounts.index')->call('load');
 
     expect($component->instance()->monthTotals)->toBe(['income' => 30000, 'expense' => 10000]);
 });
@@ -140,7 +142,7 @@ test('only the active account transactions are listed', function () {
     Transaction::factory()->forAccount($b)->create(['description' => 'Lancamento da B', 'date' => monthDay(1)]);
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->assertSee('Lancamento da A')
         ->assertDontSee('Lancamento da B')
         ->call('selectNext')
@@ -156,7 +158,7 @@ test('select only accepts own accounts', function () {
     $foreign = Account::factory()->create();
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')->call('select', $foreign->id)->assertNotFound();
+    Livewire::test('pages::accounts.index')->call('load')->call('select', $foreign->id)->assertNotFound();
 });
 
 test('own transaction can be edited', function () {
@@ -167,7 +169,7 @@ test('own transaction can be edited', function () {
     ]);
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->call('editTransaction', $transaction->id)
         ->assertSet('description', 'Velho')
         ->assertSet('amount', '10,00')
@@ -187,8 +189,8 @@ test('foreign transactions cannot be edited or deleted', function () {
     $foreign = Transaction::factory()->create();
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')->call('editTransaction', $foreign->id)->assertNotFound();
-    Livewire::test('pages::accounts.index')->call('confirmDeleteTransaction', $foreign->id)->assertNotFound();
+    Livewire::test('pages::accounts.index')->call('load')->call('editTransaction', $foreign->id)->assertNotFound();
+    Livewire::test('pages::accounts.index')->call('load')->call('confirmDeleteTransaction', $foreign->id)->assertNotFound();
 
     expect($foreign->fresh())->not->toBeNull();
 });
@@ -200,7 +202,7 @@ test('transactions of another account of the same user are not reachable from th
     $other = Transaction::factory()->forAccount($b)->create();
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')->call('editTransaction', $other->id)->assertNotFound();
+    Livewire::test('pages::accounts.index')->call('load')->call('editTransaction', $other->id)->assertNotFound();
 });
 
 test('own transaction can be deleted', function () {
@@ -209,7 +211,7 @@ test('own transaction can be deleted', function () {
     $transaction = Transaction::factory()->forAccount($account)->create(['date' => monthDay(1)]);
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->call('confirmDeleteTransaction', $transaction->id)
         ->call('deleteTransaction')
         ->assertHasNoErrors();
@@ -223,7 +225,7 @@ test('deleting an account also deletes its transactions and warns how many', fun
     Transaction::factory()->forAccount($account)->count(2)->create(['date' => monthDay(1)]);
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->call('confirmDelete', $account->id)
         ->assertSee('2 lançamentos desta conta também serão excluídos.')
         ->call('delete');
@@ -235,7 +237,7 @@ test('deleting an account also deletes its transactions and warns how many', fun
 test('account color must be valid', function () {
     $this->actingAs(User::factory()->create());
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->set('name', 'Conta')->set('type', 'checking')->set('color', 'pink-neon')->set('initialBalance', '0,00')
         ->call('save')
         ->assertHasErrors(['color']);

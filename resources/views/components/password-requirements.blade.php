@@ -33,9 +33,9 @@
             <li
                 data-test="password-rule-{{ $key }}"
                 x-bind:data-met="rules.find(r => r.key === '{{ $key }}').met ? 'true' : 'false'"
-                x-bind:style="rules.find(r => r.key === '{{ $key }}').met ? 'color: #34d399' : 'color: #f87171'"
+                x-bind:style="rules.find(r => r.key === '{{ $key }}').met ? 'color: var(--site-pos)' : 'color: var(--site-neg)'"
                 class="flex items-center gap-1.5"
-                style="color: #f87171"
+                style="color: var(--site-neg)"
             >
                 <span class="inline-flex size-3.5 items-center justify-center">
                     <flux:icon.check x-show="rules.find(r => r.key === '{{ $key }}').met" variant="micro" class="size-3.5" />

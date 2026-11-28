@@ -16,25 +16,25 @@
         <div class="flex items-baseline gap-3">
             <flux:heading size="lg">{{ $period ? __('Invoice transactions') : __('Transactions') }}</flux:heading>
             @if ($period)
-                <span class="text-xs text-zinc-400">{{ $period }}</span>
+                <span class="text-xs text-muted">{{ $period }}</span>
             @endif
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-            <div class="flex items-center rounded-lg border border-zinc-800">
+            <div class="flex items-center rounded-lg border border-line">
                 <flux:button variant="ghost" size="sm" icon="chevron-left" wire:click="previousMonth" :aria-label="__('Previous month')" />
                 <span class="min-w-36 px-1 text-center text-sm font-medium">{{ $monthLabel }}</span>
                 <flux:button variant="ghost" size="sm" icon="chevron-right" wire:click="nextMonth" :aria-label="__('Next month')" />
             </div>
 
             <flux:modal.trigger name="recurring-list">
-                <flux:button variant="filled" size="sm" icon="arrow-path" data-test="recurring-button">
+                <flux:button variant="filled" size="sm" icon="arrow-path" class="t-icon-spin" data-test="recurring-button">
                     {{ __('Recurring') }}@if ($recurringCount > 0) ({{ $recurringCount }})@endif
                 </flux:button>
             </flux:modal.trigger>
 
             @if ($canTransfer)
-                <flux:button variant="filled" size="sm" icon="arrows-right-left" wire:click="createTransfer" data-test="new-transfer-button">
+                <flux:button variant="filled" size="sm" icon="arrows-right-left" class="t-icon-swap" wire:click="createTransfer" data-test="new-transfer-button">
                     {{ __('Transfer') }}
                 </flux:button>
             @endif
@@ -45,27 +45,31 @@
         </div>
     </div>
 
+    {{-- Lista com esqueleto por cima enquanto troca de mês, conta ou cartão --}}
+    <div class="relative flex min-h-0 flex-1 flex-col rounded-xl">
+    <x-skeleton-overlay target="previousMonth,nextMonth,select,selectPrevious,selectNext" variant="list" class="border border-line" />
+
     @if ($rows->isEmpty())
-        <div class="rounded-xl border border-dashed border-zinc-800 px-6 py-12 text-center">
+        <div class="rounded-xl border border-dashed border-line px-6 py-12 text-center">
             <flux:text>{{ __('No transactions in this month.') }}</flux:text>
         </div>
     @else
-        <div class="min-h-0 flex-1 divide-y divide-zinc-800 overflow-y-auto rounded-xl border border-zinc-800 bg-zinc-900/40">
+        <div class="min-h-0 flex-1 divide-y divide-line overflow-y-auto rounded-xl border border-line bg-surface">
             @foreach ($rows as $row)
                 @if ($row['kind'] === 'payment')
-                    <div wire:key="payment-{{ $row['id'] }}" class="flex items-center gap-4 px-4 py-3">
-                        <div class="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400">
+                    <div wire:key="payment-{{ $row['id'] }}" class="app-row flex items-center gap-4 px-4 py-3">
+                        <div class="flex size-10 shrink-0 items-center justify-center rounded-full bg-pos/15 text-pos">
                             <flux:icon.banknotes class="size-5" />
                         </div>
 
                         <div class="min-w-0 flex-1">
-                            <div class="truncate font-medium text-white">{{ __('Invoice payment') }}</div>
-                            <div class="text-sm text-zinc-400">
+                            <div class="truncate font-semibold text-ink">{{ __('Invoice payment') }}</div>
+                            <div class="text-sm text-muted">
                                 {{ $row['model']->paid_at->format('d/m/Y') }} · {{ __('Credit card bill') }}
                             </div>
                         </div>
 
-                        <div class="whitespace-nowrap font-semibold text-emerald-400">
+                        <div class="whitespace-nowrap font-semibold tabular-nums text-pos" data-countup="{{ $row['model']->amount }}" data-countup-prefix="+ ">
                             + {{ \App\Support\Money::format($row['model']->amount) }}
                         </div>
 
@@ -87,27 +91,27 @@
                         $transfer = $row['model'];
                         $outgoing = $transfer->from_account_id === $accountId;
                     @endphp
-                    <div wire:key="transfer-{{ $row['id'] }}" class="flex items-center gap-4 px-4 py-3">
+                    <div wire:key="transfer-{{ $row['id'] }}" class="app-row flex items-center gap-4 px-4 py-3">
                         <div @class([
                             'flex size-10 shrink-0 items-center justify-center rounded-full',
-                            'bg-red-500/15 text-red-400' => $outgoing,
-                            'bg-emerald-500/15 text-emerald-400' => ! $outgoing,
+                            'bg-neg/15 text-neg' => $outgoing,
+                            'bg-pos/15 text-pos' => ! $outgoing,
                         ])>
                             <flux:icon.arrows-right-left class="size-5" />
                         </div>
 
                         <div class="min-w-0 flex-1">
-                            <div class="truncate font-medium text-white">
+                            <div class="truncate font-semibold text-ink">
                                 {{ $outgoing
                                     ? __('Transfer to :account', ['account' => $transfer->toAccount->name])
                                     : __('Transfer from :account', ['account' => $transfer->fromAccount->name]) }}
                             </div>
-                            <div class="truncate text-sm text-zinc-400">
+                            <div class="truncate text-sm text-muted">
                                 {{ $transfer->date->format('d/m/Y') }} · {{ __('Transfer') }}@if ($transfer->description) · {{ $transfer->description }}@endif
                             </div>
                         </div>
 
-                        <div @class(['whitespace-nowrap font-semibold', 'text-red-400' => $outgoing, 'text-emerald-400' => ! $outgoing])>
+                        <div @class(['whitespace-nowrap font-semibold tabular-nums', 'text-neg' => $outgoing, 'text-pos' => ! $outgoing]) data-countup="{{ $transfer->amount }}" data-countup-prefix="{{ $outgoing ? '- ' : '+ ' }}">
                             {{ $outgoing ? '-' : '+' }} {{ \App\Support\Money::format($transfer->amount) }}
                         </div>
 
@@ -128,11 +132,11 @@
                     $transaction = $row['model'];
                 @endphp
 
-                <div wire:key="transaction-{{ $transaction->id }}" class="flex items-center gap-4 px-4 py-3">
+                <div wire:key="transaction-{{ $transaction->id }}" class="app-row flex items-center gap-4 px-4 py-3">
                     <div @class([
                         'flex size-10 shrink-0 items-center justify-center rounded-full',
-                        'bg-emerald-500/15 text-emerald-400' => $transaction->isIncome(),
-                        'bg-red-500/15 text-red-400' => ! $transaction->isIncome(),
+                        'bg-pos/15 text-pos' => $transaction->isIncome(),
+                        'bg-neg/15 text-neg' => ! $transaction->isIncome(),
                     ])>
                         @if ($transaction->isIncome())
                             <flux:icon.arrow-down-left class="size-5" />
@@ -143,24 +147,24 @@
 
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-2">
-                            <span class="truncate font-medium text-white">{{ $transaction->description }}</span>
+                            <span class="truncate font-semibold text-ink">{{ $transaction->description }}</span>
                             @if ($transaction->isRecurring())
-                                <flux:icon.arrow-path class="size-4 shrink-0 text-zinc-400" :title="__('Recurring')" />
+                                <flux:icon.arrow-path class="size-4 shrink-0 text-muted" :title="__('Recurring')" />
                             @endif
                             @if ($transaction->isInstallment())
-                                <span class="shrink-0 rounded bg-zinc-800 px-1.5 py-0.5 text-xs text-zinc-300">{{ $transaction->installment_number }}/{{ $transaction->installment_total }}</span>
+                                <span class="shrink-0 rounded bg-surface-2 px-1.5 py-0.5 text-xs text-muted">{{ $transaction->installment_number }}/{{ $transaction->installment_total }}</span>
                             @endif
                         </div>
-                        <div class="text-sm text-zinc-400">
+                        <div class="text-sm text-muted">
                             {{ $transaction->date->format('d/m/Y') }} · {{ $transaction->category->label() }}
                         </div>
                     </div>
 
                     <div @class([
-                        'whitespace-nowrap font-semibold',
-                        'text-emerald-400' => $transaction->isIncome(),
-                        'text-red-400' => ! $transaction->isIncome(),
-                    ])>
+                        'whitespace-nowrap font-semibold tabular-nums',
+                        'text-pos' => $transaction->isIncome(),
+                        'text-neg' => ! $transaction->isIncome(),
+                    ]) data-countup="{{ $transaction->amount }}" data-countup-prefix="{{ $transaction->isIncome() ? '+ ' : '- ' }}">
                         {{ $transaction->isIncome() ? '+' : '-' }} {{ \App\Support\Money::format($transaction->amount) }}
                     </div>
 
@@ -180,4 +184,5 @@
             @endforeach
         </div>
     @endif
+    </div>
 </section>

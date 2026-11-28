@@ -28,6 +28,10 @@ test('guests are sent to the login', function () {
 test('the page renders all cards for a user without data', function () {
     $this->actingAs(User::factory()->create())->get(route('performance.index'))
         ->assertOk()
+        ->assertSee('data-test="performance-skeleton"', false);
+
+    Livewire::test('pages::performance.index')->call('load')
+        ->assertDontSee('data-test="performance-skeleton"', false)
         ->assertSee('data-test="annual-card"', false)
         ->assertSee('data-test="comparison-card"', false)
         ->assertSee('data-test="categories-card"', false)
@@ -42,7 +46,7 @@ test('the annual chart sums income and expense per month of the year', function 
     Transaction::factory()->forAccount($account)->create(['amount' => 99900, 'date' => '2025-03-20']);
     $this->actingAs($user);
 
-    $chart = Livewire::test('pages::performance.index')->instance()->annualChart;
+    $chart = Livewire::test('pages::performance.index')->call('load')->instance()->annualChart;
 
     expect($chart['months'])->toHaveCount(12)
         ->and($chart['months'][2]['income'])->toBe(500000)
@@ -56,7 +60,7 @@ test('changing the year selector changes the annual data', function () {
     Transaction::factory()->forAccount($account)->create(['amount' => 99900, 'date' => '2025-03-20']);
     $this->actingAs($user);
 
-    $component = Livewire::test('pages::performance.index')->set('annualYear', '2025');
+    $component = Livewire::test('pages::performance.index')->call('load')->set('annualYear', '2025');
 
     expect($component->instance()->annualChart['expense'])->toBe(99900);
 });
@@ -64,7 +68,7 @@ test('changing the year selector changes the annual data', function () {
 test('invalid selector values fall back to the current period', function () {
     $this->actingAs(User::factory()->create());
 
-    $component = Livewire::test('pages::performance.index')
+    $component = Livewire::test('pages::performance.index')->call('load')
         ->set('annualYear', 'abc')
         ->set('donutMonth', '2026-99');
 
@@ -80,7 +84,7 @@ test('the comparison shows variation against the previous month', function () {
     Transaction::factory()->forAccount($account)->create(['amount' => 50000, 'date' => '2026-11-06']);
     $this->actingAs($user);
 
-    $rows = collect(Livewire::test('pages::performance.index')->instance()->comparison['rows'])->keyBy('key');
+    $rows = collect(Livewire::test('pages::performance.index')->call('load')->instance()->comparison['rows'])->keyBy('key');
 
     expect($rows['income']['variation'])->toBe(50.0)
         ->and($rows['income']['good'])->toBeTrue()
@@ -96,7 +100,7 @@ test('the comparison has no variation when the previous month is empty', functio
     Transaction::factory()->forAccount($account)->create(['amount' => 50000, 'date' => '2026-11-06']);
     $this->actingAs($user);
 
-    $rows = collect(Livewire::test('pages::performance.index')->instance()->comparison['rows'])->keyBy('key');
+    $rows = collect(Livewire::test('pages::performance.index')->call('load')->instance()->comparison['rows'])->keyBy('key');
 
     expect($rows['expense']['variation'])->toBeNull();
 });
@@ -109,7 +113,7 @@ test('spending by category includes cards, skips invoice payments and groups the
     Transaction::factory()->forAccount($account)->create(['amount' => 60000, 'date' => '2026-11-04', 'category' => TransactionCategory::CardBill]);
     $this->actingAs($user);
 
-    $spending = Livewire::test('pages::performance.index')->instance()->spending;
+    $spending = Livewire::test('pages::performance.index')->call('load')->instance()->spending;
 
     expect($spending)->toHaveCount(1)
         ->and($spending[0]['amount'])->toBe(40000)
@@ -122,7 +126,7 @@ test('the essential split classifies categories', function () {
     Transaction::factory()->forAccount($account)->create(['amount' => 10000, 'date' => '2026-11-03', 'category' => TransactionCategory::Leisure]);
     $this->actingAs($user);
 
-    $control = Livewire::test('pages::performance.index')->instance()->control;
+    $control = Livewire::test('pages::performance.index')->call('load')->instance()->control;
 
     expect($control['essential'])->toBe(30000)
         ->and($control['other'])->toBe(10000)
@@ -136,7 +140,7 @@ test('the category chart has one line of 12 points per category', function () {
     Transaction::factory()->forAccount($account)->create(['amount' => 10000, 'date' => '2026-06-03', 'category' => TransactionCategory::Leisure]);
     $this->actingAs($user);
 
-    $chart = Livewire::test('pages::performance.index')->instance()->categoryChart;
+    $chart = Livewire::test('pages::performance.index')->call('load')->instance()->categoryChart;
 
     expect($chart['series'])->toHaveCount(2)
         ->and($chart['series'][0]['points'])->toHaveCount(12)
@@ -148,7 +152,7 @@ test('other users data never leaks into the page', function () {
     Transaction::factory()->forAccount($otherAccount)->create(['amount' => 77700, 'date' => '2026-11-02']);
     $this->actingAs(User::factory()->create());
 
-    $component = Livewire::test('pages::performance.index')->instance();
+    $component = Livewire::test('pages::performance.index')->call('load')->instance();
 
     expect($component->annualChart['expense'])->toBe(0)
         ->and($component->spending)->toBe([])
@@ -168,7 +172,7 @@ test('the free plan only sees the current month and year', function () {
     Transaction::factory()->forAccount($account)->create(['amount' => 11100, 'date' => '2026-11-02']);
     $this->actingAs($user);
 
-    $component = Livewire::test('pages::performance.index')
+    $component = Livewire::test('pages::performance.index')->call('load')
         ->set('annualYear', '2025')
         ->set('donutMonth', '2025-03');
 
@@ -183,5 +187,5 @@ test('premium sees the full history without the lock notice', function () {
     [$user] = perfSetup();
     $this->actingAs($user);
 
-    Livewire::test('pages::performance.index')->assertDontSee('data-test="history-locked"', false);
+    Livewire::test('pages::performance.index')->call('load')->assertDontSee('data-test="history-locked"', false);
 });

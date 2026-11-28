@@ -19,6 +19,14 @@ Route::get('profile/photo', function () {
     return Storage::disk('local')->response($path, null, ['Cache-Control' => 'private, max-age=31536000, immutable']);
 })->middleware('auth')->name('profile.photo');
 
+// Foto de um usuário específico por link assinado (ex.: contas salvas na tela de login,
+// troca de perfil). Não exige login, então não atrapalha o redirecionamento após entrar.
+Route::get('profile/photo/{user}', function (\App\Models\User $user) {
+    abort_unless($user->avatar_path && Storage::disk('local')->exists($user->avatar_path), 404);
+
+    return Storage::disk('local')->response($user->avatar_path, null, ['Cache-Control' => 'private, max-age=86400']);
+})->middleware('signed')->name('avatars.show');
+
 // Troca de perfil: só entre contas que já entraram neste navegador.
 Route::post('linked-accounts/{user}/switch', [LinkedAccountController::class, 'switch'])->name('linked-accounts.switch');
 Route::post('linked-accounts/{user}/forget', [LinkedAccountController::class, 'forget'])->name('linked-accounts.forget');

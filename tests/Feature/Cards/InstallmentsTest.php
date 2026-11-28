@@ -17,7 +17,7 @@ function installmentCard(User $user, array $attrs = []): Card
 
 function buyInstallments(string $amount, int $installments, string $date = '2026-11-05'): \Livewire\Features\SupportTesting\Testable
 {
-    return Livewire::test('pages::cards.index')
+    return Livewire::test('pages::cards.index')->call('load')
         ->call('createTransaction')
         ->set('description', 'Tênis')
         ->set('amount', $amount)
@@ -128,7 +128,7 @@ test('accounts never split a transaction into installments', function () {
     Account::factory()->for($user)->create();
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->call('createTransaction')
         ->set('description', 'Mercado')->set('amount', '90,00')
         ->set('date', '2026-11-05')->set('category', 'food')
@@ -156,7 +156,7 @@ test('an installment can be edited without touching the others', function () {
     buyInstallments('90,00', 3);
     $second = Transaction::where('installment_number', 2)->firstOrFail();
 
-    Livewire::test('pages::cards.index')
+    Livewire::test('pages::cards.index')->call('load')
         ->call('editTransaction', $second->id)
         ->set('description', 'Tênis (corrigido)')
         ->call('saveTransaction')
@@ -174,7 +174,7 @@ test('deleting only one installment keeps the rest', function () {
     buyInstallments('90,00', 3);
     $second = Transaction::where('installment_number', 2)->firstOrFail();
 
-    Livewire::test('pages::cards.index')
+    Livewire::test('pages::cards.index')->call('load')
         ->call('confirmDeleteTransaction', $second->id)
         ->call('deleteTransaction');
 
@@ -188,7 +188,7 @@ test('deleting this and the following installments keeps the earlier ones', func
     buyInstallments('120,00', 4);
     $second = Transaction::where('installment_number', 2)->firstOrFail();
 
-    Livewire::test('pages::cards.index')
+    Livewire::test('pages::cards.index')->call('load')
         ->call('confirmDeleteTransaction', $second->id)
         ->set('deleteScope', 'following')
         ->call('deleteTransaction');
@@ -204,7 +204,7 @@ test('deleting all installments removes the whole purchase', function () {
     Transaction::factory()->forCard($card)->create(['description' => 'Outra compra', 'date' => '2026-11-06']);
     $third = Transaction::where('installment_number', 3)->firstOrFail();
 
-    Livewire::test('pages::cards.index')
+    Livewire::test('pages::cards.index')->call('load')
         ->call('confirmDeleteTransaction', $third->id)
         ->set('deleteScope', 'all')
         ->call('deleteTransaction');
@@ -219,7 +219,7 @@ test('the installment counter shows in the list', function () {
     $this->actingAs($user);
     buyInstallments('90,00', 3);
 
-    Livewire::test('pages::cards.index')->set('month', '2026-11')->assertSee('1/3');
+    Livewire::test('pages::cards.index')->call('load')->set('month', '2026-11')->assertSee('1/3');
 });
 
 test('future installments stay out of the dashboard recent transactions', function () {
@@ -236,7 +236,7 @@ test('future installments stay out of the dashboard recent transactions', functi
     ]);
     $this->actingAs($user);
 
-    Livewire::test('pages::dashboard')
+    Livewire::test('pages::dashboard')->call('load')
         ->assertSee('Parcela de hoje')
         ->assertDontSee('Parcela futura');
 });
@@ -250,7 +250,7 @@ test('foreign installments cannot be deleted', function () {
     ]);
     $this->actingAs($user);
 
-    Livewire::test('pages::cards.index')
+    Livewire::test('pages::cards.index')->call('load')
         ->call('confirmDeleteTransaction', $foreign->id)
         ->assertNotFound();
 

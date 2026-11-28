@@ -11,20 +11,20 @@
         @endphp
 
         @if ($savedAccounts->isNotEmpty() || $knownAccounts->isNotEmpty())
-            <div class="flex flex-col gap-1 rounded-xl border border-zinc-800 p-3" data-test="saved-accounts">
-                <div class="mb-1 text-xs font-medium text-zinc-500">{{ __('Accounts used on this browser') }}</div>
+            <div class="flex flex-col gap-1 rounded-xl border border-line bg-surface p-3" data-test="saved-accounts">
+                <div class="mb-1 text-xs font-medium text-muted">{{ __('Accounts used on this browser') }}</div>
 
                 {{-- Ainda abertas neste navegador: entram direto. --}}
                 @foreach ($savedAccounts as $saved)
                     <form method="POST" action="{{ route('linked-accounts.switch', $saved) }}">
                         @csrf
-                        <button type="submit" class="flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-start hover:bg-zinc-800" data-test="saved-account-{{ $saved->id }}">
+                        <button type="submit" class="flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-start hover:bg-surface-2" data-test="saved-account-{{ $saved->id }}">
                             <flux:avatar size="sm" :name="$saved->name" :initials="$saved->initials()" :src="$saved->avatarUrl()" color="auto" />
                             <span class="grid min-w-0 flex-1 leading-tight">
                                 <span class="truncate text-sm font-medium">{{ $saved->name }}</span>
-                                <span class="truncate text-xs text-zinc-500">{{ $saved->email }}</span>
+                                <span class="truncate text-xs text-muted">{{ $saved->email }}</span>
                             </span>
-                            <span class="text-xs text-emerald-400">{{ __('Signed in') }}</span>
+                            <span class="text-xs font-medium text-pos">{{ __('Signed in') }}</span>
                         </button>
                     </form>
                 @endforeach
@@ -35,21 +35,21 @@
                         <flux:modal.trigger name="known-login-{{ $known->id }}">
                             <button
                                 type="button"
-                                class="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1.5 text-start hover:bg-zinc-800"
+                                class="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1.5 text-start hover:bg-surface-2"
                                 data-test="known-account-{{ $known->id }}"
                             >
                                 <flux:avatar size="sm" :name="$known->name" :initials="$known->initials()" :src="$known->avatarUrl()" color="auto" />
                                 <span class="grid min-w-0 flex-1 leading-tight">
                                     <span class="truncate text-sm font-medium">{{ $known->name }}</span>
-                                    <span class="truncate text-xs text-zinc-500">{{ $known->email }}</span>
+                                    <span class="truncate text-xs text-muted">{{ $known->email }}</span>
                                 </span>
-                                <flux:icon.lock-closed class="size-3.5 text-zinc-500" />
+                                <flux:icon.lock-closed class="size-3.5 text-muted" />
                             </button>
                         </flux:modal.trigger>
 
                         <form method="POST" action="{{ route('linked-accounts.forget', $known) }}">
                             @csrf
-                            <button type="submit" class="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-white" aria-label="{{ __('Remove from this list') }}" data-test="forget-account-{{ $known->id }}">
+                            <button type="submit" class="rounded-md p-1.5 text-muted hover:bg-surface-2 hover:text-ink" aria-label="{{ __('Remove from this list') }}" data-test="forget-account-{{ $known->id }}">
                                 <flux:icon.x-mark class="size-4" />
                             </button>
                         </form>
@@ -79,7 +79,7 @@
                         <div>
                             <flux:input name="password" type="password" :label="__('Password')" autocomplete="current-password" required viewable :invalid="$failed" />
                             @if ($failed)
-                                <div class="mt-2 text-sm font-medium text-red-400" data-test="known-login-error">
+                                <div class="mt-2 text-sm font-medium text-neg" data-test="known-login-error">
                                     {{ $errors->first('email') === __('auth.failed') ? __('Incorrect password.') : $errors->first('email') }}
                                 </div>
                             @endif
@@ -102,7 +102,7 @@
 
         <x-passkey-verify />
 
-        <form method="POST" action="{{ route('login.store') }}" @class(['flex flex-col gap-4 sm:gap-6', '[&_[data-flux-error]]:!hidden [&_[data-flux-control]]:!border-white/10' => old('from_known')])>
+        <form method="POST" action="{{ route('login.store') }}" @class(['flex flex-col gap-4 sm:gap-6', '[&_[data-flux-error]]:!hidden [&_[data-flux-control]]:!border-line' => old('from_known')])>
             @csrf
 
             <!-- Email Address -->
@@ -146,7 +146,7 @@
             </div>
         </form>
 
-        <div class="space-x-1 text-sm text-center rtl:space-x-reverse text-zinc-600 dark:text-zinc-400">
+        <div class="space-x-1 text-sm rtl:space-x-reverse text-muted">
             <span>{{ __('Don\'t have an account?') }}</span>
             <flux:link :href="route('register')" wire:navigate>{{ __('Sign up') }}</flux:link>
         </div>

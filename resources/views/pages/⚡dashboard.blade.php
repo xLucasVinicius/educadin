@@ -15,7 +15,18 @@ use Livewire\Component;
 
 new #[Title('Dashboard')] class extends Component {
     /** Cores do gráfico de categorias (da maior para a menor fatia). */
-    private const PALETTE = ['#f2a900', '#38bdf8', '#34d399', '#a78bfa', '#fb7185', '#fb923c', '#71717a'];
+    private const PALETTE = ['#f2a900', '#3b82f6', '#10b981', '#8b5cf6', '#f43f5e', '#f97316', '#71717a'];
+
+    /**
+     * Os números e gráficos carregam logo depois da página abrir (wire:init),
+     * para o esqueleto aparecer no lugar enquanto as consultas rodam.
+     */
+    public bool $ready = false;
+
+    public function load(): void
+    {
+        $this->ready = true;
+    }
 
     /** O painel é só um resumo: sempre mostra o mês atual (o resto fica no Desempenho). */
     protected function monthStart(): CarbonImmutable
@@ -284,211 +295,266 @@ new #[Title('Dashboard')] class extends Component {
     }
 }; ?>
 
-{{-- Em telas grandes o painel ocupa exatamente uma tela; as listas rolam por dentro. --}}
-<section class="flex w-full flex-col gap-4 lg:h-[calc(100dvh-4.5rem)]">
-    <div class="flex flex-wrap items-center justify-between gap-3">
+
+{{-- No computador o painel ocupa exatamente uma tela; só as listas de cartões e lançamentos rolam por dentro. --}}
+<section class="flex w-full flex-col gap-4 lg:h-[calc(100dvh-4rem)]" wire:init="load">
+    <div class="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div>
-            <flux:heading size="xl" level="1">{{ __('Dashboard') }}</flux:heading>
-            <flux:subheading>{{ __('A summary of your finances.') }}</flux:subheading>
+            <h1 class="text-2xl font-extrabold tracking-tight text-ink sm:text-[28px]">{{ __('Dashboard') }}</h1>
+            <p class="mt-1 text-sm text-muted">{{ __('A summary of your finances.') }}</p>
         </div>
 
-        <div class="rounded-lg border border-zinc-800 px-4 py-1.5 text-sm font-medium" data-test="current-month">{{ $this->monthLabel }}</div>
+        <div class="flex items-center gap-2">
+            <div class="flex h-9 items-center rounded-xl border border-line px-3.5 text-[13px] font-semibold text-ink" data-test="current-month">{{ $this->monthLabel }}</div>
+        </div>
     </div>
 
     @if (! $this->hasAccounts)
-        <div class="flex flex-col items-center gap-3 rounded-xl border border-dashed border-zinc-700 px-6 py-16 text-center">
-            <flux:icon.building-library class="size-10 text-zinc-500" />
+        <div class="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line px-6 py-16 text-center">
+            <flux:icon.building-library class="size-10 text-muted" />
             <flux:heading>{{ __('Welcome to EducaDin!') }}</flux:heading>
             <flux:text>{{ __('Create your first account to see your numbers here.') }}</flux:text>
             <flux:button variant="primary" icon="plus" :href="route('accounts.index')" wire:navigate>{{ __('Go to accounts') }}</flux:button>
+        </div>
+    @elseif (! $ready)
+        {{-- Esqueleto: mesmo desenho e tamanho do painel, enquanto os dados chegam --}}
+        <div class="grid shrink-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" data-test="dashboard-skeleton">
+            @for ($i = 0; $i < 4; $i++)
+                <div class="flex flex-col justify-between gap-2.5 rounded-2xl border border-line bg-surface px-4 py-3.5">
+                    <x-skeleton class="h-3 w-2/5" />
+                    <x-skeleton class="h-7 w-3/4" />
+                    <x-skeleton class="h-3 w-1/2" />
+                </div>
+            @endfor
+        </div>
+
+        <div class="grid shrink-0 grid-cols-1 gap-3 lg:grid-cols-3">
+            <div class="flex h-80 flex-col gap-3 rounded-2xl border border-line bg-surface p-4 lg:col-span-2 lg:h-[clamp(220px,34vh,320px)]">
+                <x-skeleton class="h-4 w-40" />
+                <x-skeleton class="h-3 w-56" />
+                <div class="flex min-h-0 flex-1 items-end gap-3 ps-16">
+                    @foreach ([40, 52, 46, 60, 55, 68, 62, 74, 70, 82, 90, 0] as $h)
+                        <x-skeleton class="flex-1" style="height: {{ $h }}%" />
+                    @endforeach
+                </div>
+            </div>
+            <div class="flex h-80 flex-col gap-3 rounded-2xl border border-line bg-surface p-4 lg:h-[clamp(220px,34vh,320px)]">
+                <x-skeleton class="h-4 w-44" />
+                <x-skeleton class="h-3 w-36" />
+                <div class="flex flex-1 items-center justify-center gap-6">
+                    <x-skeleton class="size-32 shrink-0 rounded-full" />
+                    <div class="flex flex-1 flex-col gap-3">
+                        <x-skeleton class="h-3" />
+                        <x-skeleton class="h-3 w-4/5" />
+                        <x-skeleton class="h-3 w-3/5" />
+                        <x-skeleton class="h-3 w-2/3" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-2">
+            @for ($p = 0; $p < 2; $p++)
+                <div class="flex min-w-0 flex-col gap-4 overflow-hidden rounded-2xl border border-line bg-surface p-4 lg:min-h-0">
+                    <div class="flex justify-between">
+                        <x-skeleton class="h-4 w-36" />
+                        <x-skeleton class="h-4 w-20" />
+                    </div>
+                    @for ($i = 0; $i < 4; $i++)
+                        <div class="flex items-center justify-between gap-4">
+                            <div class="flex flex-1 flex-col gap-2">
+                                <x-skeleton class="h-3.5 w-1/2" />
+                                <x-skeleton class="h-3 w-1/3" />
+                            </div>
+                            <x-skeleton class="h-3.5 w-24" />
+                        </div>
+                    @endfor
+                </div>
+            @endfor
         </div>
     @else
         @php
             $totals = $this->monthTotals;
             $net = $totals['income'] - $totals['expense'];
             $balance = $this->totalBalance;
+            $kpis = [
+                ['label' => __('Total balance'), 'cents' => $balance, 'plus' => false, 'value' => Money::format($balance), 'hint' => __('Sum of all your accounts'), 'class' => $balance < 0 ? 'text-neg' : 'text-ink'],
+                ['label' => __('Income in the month'), 'cents' => $totals['income'], 'plus' => false, 'value' => Money::format($totals['income']), 'hint' => __('In your accounts'), 'class' => 'text-pos'],
+                ['label' => __('Expenses in the month'), 'cents' => $totals['expense'], 'plus' => false, 'value' => Money::format($totals['expense']), 'hint' => __('In your accounts'), 'class' => 'text-neg'],
+                ['label' => __('Result of the month'), 'cents' => $net, 'plus' => true, 'value' => ($net > 0 ? '+' : '').Money::format($net), 'hint' => __('Income minus expenses'), 'class' => $net > 0 ? 'text-pos' : ($net < 0 ? 'text-neg' : 'text-ink')],
+            ];
         @endphp
 
-        {{-- Números do mês --}}
-        <div class="grid shrink-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 px-4 py-3">
-                <div class="text-xs text-zinc-400">{{ __('Total balance') }}</div>
-                <div @class(['mt-1 text-xl font-semibold', 'text-white' => $balance >= 0, 'text-red-400' => $balance < 0])>
-                    {{ Money::format($balance) }}
+        {{-- Números do mês: 1 coluna no celular, 2x2 no tablet, 4 no computador --}}
+        <div class="grid shrink-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            @foreach ($kpis as $kpi)
+                <div class="app-tile t-fade flex min-w-0 flex-col justify-between gap-1 rounded-2xl border border-line bg-surface px-4 py-3.5" style="--t-delay: {{ $loop->index * 60 }}ms">
+                    <span class="text-xs font-semibold text-muted">{{ $kpi['label'] }}</span>
+                    <span class="truncate text-2xl font-extrabold tracking-tight tabular-nums {{ $kpi['class'] }}" data-countup="{{ $kpi['cents'] }}" @if ($kpi['plus']) data-countup-plus @endif>{{ $kpi['value'] }}</span>
+                    <span class="text-xs text-muted">{{ $kpi['hint'] }}</span>
                 </div>
-                <div class="text-[11px] text-zinc-500">{{ __('Sum of all your accounts') }}</div>
-            </div>
-
-            <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 px-4 py-3">
-                <div class="text-xs text-zinc-400">{{ __('Income in the month') }}</div>
-                <div class="mt-1 text-xl font-semibold text-emerald-400">{{ Money::format($totals['income']) }}</div>
-                <div class="text-[11px] text-zinc-500">{{ __('In your accounts') }}</div>
-            </div>
-
-            <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 px-4 py-3">
-                <div class="text-xs text-zinc-400">{{ __('Expenses in the month') }}</div>
-                <div class="mt-1 text-xl font-semibold text-red-400">{{ Money::format($totals['expense']) }}</div>
-                <div class="text-[11px] text-zinc-500">{{ __('In your accounts') }}</div>
-            </div>
-
-            <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 px-4 py-3">
-                <div class="text-xs text-zinc-400">{{ __('Result of the month') }}</div>
-                <div @class(['mt-1 text-xl font-semibold', 'text-emerald-400' => $net > 0, 'text-red-400' => $net < 0, 'text-white' => $net === 0])>
-                    {{ $net > 0 ? '+' : '' }}{{ Money::format($net) }}
-                </div>
-                <div class="text-[11px] text-zinc-500">{{ __('Income minus expenses') }}</div>
-            </div>
+            @endforeach
         </div>
 
-        <div class="grid min-h-0 flex-1 gap-4 lg:grid-cols-2 lg:grid-rows-2">
+        {{-- Gráficos: lado a lado no computador, um embaixo do outro no tablet e no celular --}}
+        <div class="grid shrink-0 grid-cols-1 gap-3 lg:grid-cols-3">
             {{-- Evolução do saldo --}}
-            <div class="flex min-h-0 flex-col rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
+            <div class="t-fade flex h-80 min-w-0 flex-col rounded-2xl border border-line bg-surface p-4 lg:col-span-2 lg:h-[clamp(220px,34vh,320px)]" style="--t-delay: 120ms">
                 @php
                     $chart = $this->chart;
                     $year = $this->monthStart()->year;
                     $lastDot = $chart['dots'] === [] ? null : end($chart['dots']);
+                    $band = ($chart['width'] - $chart['left'] - $chart['right']) / (count($chart['months']) - 1);
+                    $zeroTick = collect($chart['ticks'])->firstWhere('zero', true);
+                    $baseY = $zeroTick['y'] ?? $chart['bottom'];
+                    $barW = $band * 0.56;
                 @endphp
 
                 <div class="flex items-baseline justify-between gap-2">
-                    <flux:heading>{{ __('Balance evolution') }}</flux:heading>
+                    <h2 class="text-[15px] font-bold text-ink">{{ __('Balance evolution') }}</h2>
                     @if ($lastDot)
-                        <span class="text-xs text-zinc-500">
-                            {{ $year === now()->year ? __('Now') : $lastDot['label'] }}: <span class="font-medium text-white">{{ Money::format($lastDot['value']) }}</span>
+                        <span class="text-xs text-muted tabular-nums">
+                            {{ $year === now()->year ? __('Now') : $lastDot['label'] }}: <span class="font-bold text-ink" data-countup="{{ $lastDot['value'] }}">{{ Money::format($lastDot['value']) }}</span>
                         </span>
                     @endif
                 </div>
-                <div class="text-xs text-zinc-500">{{ __('Total balance at the end of each month of :year', ['year' => $year]) }}</div>
+                <div class="text-xs text-muted">{{ __('Total balance at the end of each month of :year', ['year' => $year]) }}</div>
 
-                <svg
-                    viewBox="0 0 {{ $chart['width'] }} {{ $chart['height'] }}"
-                    class="mt-2 min-h-0 w-full flex-1"
-                    role="img"
-                    aria-label="{{ __('Balance evolution') }}"
-                    x-data="{ active: null }"
-                    x-on:mouseleave="active = null"
-                >
-                    <defs>
-                        <linearGradient id="balance-fill" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stop-color="#f2a900" stop-opacity="0.35" />
-                            <stop offset="100%" stop-color="#f2a900" stop-opacity="0" />
-                        </linearGradient>
-                    </defs>
+                @php
+                    // Posição vertical (em %) dentro da área do gráfico.
+                    $pct = fn (float $y): float => round(($y - $chart['top']) / ($chart['bottom'] - $chart['top']) * 100, 2);
+                    $basePct = $pct($baseY);
+                    $dotsByMonth = collect($chart['dots'])->keyBy('i');
+                    $lastIndex = count($chart['dots']) - 1;
+                    $monthCount = count($chart['months']);
+                @endphp
 
-                    {{-- Eixo vertical: linhas de referência e valores --}}
-                    @foreach ($chart['ticks'] as $tick)
-                        <line
-                            x1="{{ $chart['left'] }}" x2="{{ $chart['width'] - $chart['right'] }}"
-                            y1="{{ $tick['y'] }}" y2="{{ $tick['y'] }}"
-                            stroke="{{ $tick['zero'] ? '#71717a' : '#27272a' }}"
-                            stroke-dasharray="{{ $tick['zero'] ? '4 4' : 'none' }}"
-                        />
-                        <text x="{{ $chart['left'] - 8 }}" y="{{ $tick['y'] + 4 }}" text-anchor="end" fill="#a1a1aa" font-size="11">{{ $tick['label'] }}</text>
-                    @endforeach
+                {{-- Gráfico em HTML: acompanha a largura do painel, sem sobra nas laterais --}}
+                <div class="mt-3 flex min-h-0 flex-1 gap-2" role="img" aria-label="{{ __('Balance evolution') }}" x-data="{ active: null }" x-on:mouseleave="active = null">
+                    {{-- Valores do eixo vertical --}}
+                    <div class="relative w-14 shrink-0 pb-6">
+                        <div class="relative h-full">
+                            @foreach ($chart['ticks'] as $tick)
+                                <span class="absolute right-0 -translate-y-1/2 text-[11px] whitespace-nowrap text-muted tabular-nums" style="top: {{ $pct($tick['y']) }}%">{{ $tick['label'] }}</span>
+                            @endforeach
+                        </div>
+                    </div>
 
-                    <path d="{{ $chart['area'] }}" fill="url(#balance-fill)" />
-                    <polyline points="{{ $chart['line'] }}" fill="none" stroke="#f2a900" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+                    <div class="flex min-w-0 flex-1 flex-col">
+                        <div class="relative min-h-0 flex-1">
+                            {{-- Linhas de referência --}}
+                            @foreach ($chart['ticks'] as $tick)
+                                <div @class(['absolute inset-x-0 border-t border-line', 'border-dashed' => $tick['zero']]) style="top: {{ $pct($tick['y']) }}%"></div>
+                            @endforeach
 
-                    @foreach ($chart['dots'] as $dot)
-                        {{-- Linha guia e ponto em destaque ao passar o mouse --}}
-                        <line
-                            x1="{{ $dot['x'] }}" x2="{{ $dot['x'] }}" y1="{{ $chart['top'] }}" y2="{{ $chart['bottom'] }}"
-                            stroke="#f2a900" stroke-opacity="0.4" stroke-dasharray="3 3"
-                            style="display: none" x-show="active === {{ $dot['i'] }}"
-                        />
-                        <circle
-                            cx="{{ $dot['x'] }}" cy="{{ $dot['y'] }}"
-                            fill="#f2a900" stroke="#1f1f1f" stroke-width="2"
-                            r="{{ $loop->last ? 5 : 3.5 }}"
-                            x-bind:r="active === {{ $dot['i'] }} ? 7 : {{ $loop->last ? 5 : 3.5 }}"
-                        />
-                    @endforeach
+                            {{-- Uma coluna por mês: barra, área de passar o mouse e balão --}}
+                            <div class="absolute inset-0 flex">
+                                @foreach ($chart['months'] as $index => $month)
+                                    @php
+                                        $dot = $dotsByMonth->get($index);
+                                    @endphp
+                                    <div
+                                        class="relative h-full flex-1"
+                                        data-test="chart-hover-{{ $index }}"
+                                        x-on:mouseenter="active = {{ $index }}"
+                                        x-on:touchstart.passive="active = {{ $index }}"
+                                    >
+                                        @if ($dot)
+                                            @php
+                                                $dotPct = $pct($dot['y']);
+                                                $down = $dotPct > $basePct;
+                                                $topPct = $down ? $basePct : $dotPct;
+                                                $bottomPct = 100 - ($down ? $dotPct : $basePct);
+                                            @endphp
+                                            <div
+                                                @class(['t-bar-html absolute inset-x-[18%] rounded-md bg-brand', 't-down' => $down, 'rounded-b-sm' => ! $down])
+                                                style="top: {{ $topPct }}%; bottom: {{ max(0, $bottomPct) }}%; opacity: {{ $index === $lastIndex ? 1 : 0.32 }}; --t-delay: {{ 160 + $index * 45 }}ms"
+                                                x-bind:style="{ opacity: active === {{ $index }} || {{ $index === $lastIndex ? 'true' : 'false' }} ? 1 : 0.32 }"
+                                            ></div>
 
-                    {{-- Meses do ano no eixo horizontal --}}
-                    @foreach ($chart['months'] as $month)
-                        <text x="{{ $month['x'] }}" y="{{ $chart['bottom'] + 20 }}" text-anchor="middle" fill="#a1a1aa" font-size="12">{{ $month['label'] }}</text>
-                    @endforeach
+                                            <div
+                                                @class([
+                                                    'pointer-events-none absolute z-10 w-36 rounded-lg border border-line bg-surface-2 px-3 py-2 text-center shadow-lg',
+                                                    'left-0' => $index < 2,
+                                                    'right-0' => $index > $monthCount - 3,
+                                                    'left-1/2 -translate-x-1/2' => $index >= 2 && $index <= $monthCount - 3,
+                                                ])
+                                                style="display: none; bottom: calc({{ 100 - $topPct }}% + 8px)"
+                                                x-show="active === {{ $index }}"
+                                                data-test="chart-tooltip-{{ $index }}"
+                                            >
+                                                <div class="text-[11px] text-muted">{{ $dot['full'] }}</div>
+                                                <div class="text-sm font-bold text-ink tabular-nums">{{ $dot['text'] }}</div>
+                                            </div>
+                                        @endif
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
 
-                    {{-- Áreas sensíveis ao mouse (uma faixa por mês) --}}
-                    @php
-                        $band = ($chart['width'] - $chart['left'] - $chart['right']) / (count($chart['months']) - 1);
-                    @endphp
-                    @foreach ($chart['months'] as $month)
-                        <rect
-                            x="{{ $month['x'] - $band / 2 }}" y="{{ $chart['top'] }}"
-                            width="{{ $band }}" height="{{ $chart['bottom'] - $chart['top'] + 24 }}"
-                            fill="transparent" data-test="chart-hover-{{ $loop->index }}"
-                            x-on:mouseenter="active = {{ $loop->index }}"
-                            x-on:touchstart.passive="active = {{ $loop->index }}"
-                        />
-                    @endforeach
-
-                    {{-- Balão com o valor do ponto --}}
-                    @foreach ($chart['dots'] as $dot)
-                        @php
-                            $tipW = 136;
-                            $tipH = 44;
-                            $tipX = max(4, min($dot['x'] - $tipW / 2, $chart['width'] - $tipW - 4));
-                            $tipY = $dot['y'] - $tipH - 12 < 2 ? $dot['y'] + 14 : $dot['y'] - $tipH - 12;
-                        @endphp
-                        <g style="display: none" x-show="active === {{ $dot['i'] }}" pointer-events="none" data-test="chart-tooltip-{{ $dot['i'] }}">
-                            <rect x="{{ $tipX }}" y="{{ $tipY }}" width="{{ $tipW }}" height="{{ $tipH }}" rx="6" fill="#27272a" stroke="#3f3f46" />
-                            <text x="{{ $tipX + $tipW / 2 }}" y="{{ $tipY + 17 }}" text-anchor="middle" fill="#a1a1aa" font-size="11">{{ $dot['full'] }}</text>
-                            <text x="{{ $tipX + $tipW / 2 }}" y="{{ $tipY + 35 }}" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="600">{{ $dot['text'] }}</text>
-                        </g>
-                    @endforeach
-                </svg>
+                        {{-- Meses no eixo horizontal --}}
+                        <div class="flex h-6 items-end">
+                            @foreach ($chart['months'] as $index => $month)
+                                <span @class(['flex-1 text-center text-xs', 'font-bold text-brand-ink' => $index === $lastIndex, 'font-medium text-muted' => $index !== $lastIndex])>{{ $month['label'] }}</span>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
             </div>
 
             {{-- Gastos por categoria --}}
-            <div class="flex min-h-0 flex-col rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-                <div class="flex items-baseline justify-between gap-2">
-                    <flux:heading>{{ __('Spending by category') }}</flux:heading>
-                    <span class="text-xs text-zinc-500">{{ __('Accounts and cards together') }}</span>
-                </div>
+            <div class="t-fade flex h-80 min-w-0 flex-col rounded-2xl border border-line bg-surface p-4 lg:h-[clamp(220px,34vh,320px)]" style="--t-delay: 180ms">
+                <h2 class="text-[15px] font-bold text-ink">{{ __('Spending by category') }}</h2>
+                <div class="text-xs text-muted">{{ __('Accounts and cards together') }}</div>
 
                 @if (empty($this->expensesByCategory))
-                    <div class="flex flex-1 items-center justify-center py-6 text-sm text-zinc-500">{{ __('No expenses in this month.') }}</div>
+                    <div class="flex flex-1 items-center justify-center py-6 text-sm text-muted">{{ __('No expenses in this month.') }}</div>
                 @else
-                    <div class="mt-3 flex min-h-0 flex-1 flex-wrap items-center gap-x-6 gap-y-3 overflow-y-auto">
-                        <svg viewBox="-1 -1 38 38" class="size-28 shrink-0 -rotate-90 overflow-visible" role="img" aria-label="{{ __('Spending by category') }}">
-                            <circle cx="18" cy="18" r="15.9155" fill="none" stroke="#27272a" stroke-width="5" />
+                    <div class="app-scroll mt-3 flex min-h-0 flex-1 flex-wrap items-center justify-center gap-x-6 gap-y-3 overflow-y-auto">
+                        <svg viewBox="-1 -1 38 38" class="size-32 shrink-0 -rotate-90 overflow-visible" role="img" aria-label="{{ __('Spending by category') }}">
+                            <circle cx="18" cy="18" r="15.9155" fill="none" style="stroke: var(--site-surface-2)" stroke-width="5" />
                             @foreach ($this->expensesByCategory as $slice)
                                 <circle
                                     cx="18" cy="18" r="15.9155" fill="none"
                                     stroke="{{ $slice['color'] }}" stroke-width="5"
                                     stroke-dasharray="{{ round($slice['share'], 3) }} {{ round(100 - $slice['share'], 3) }}"
                                     stroke-dashoffset="{{ round(-$slice['start'], 3) }}"
+                                    class="t-donut"
+                                    style="--dash: {{ round($slice['share'], 3) }} {{ round(100 - $slice['share'], 3) }}; --t-delay: {{ 200 + (int) round($slice['start'] * 9) }}ms"
                                 >
                                     <title>{{ $slice['label'] }}: {{ Money::format($slice['amount']) }}</title>
                                 </circle>
                             @endforeach
                         </svg>
 
-                        <ul class="min-w-[11rem] flex-1 space-y-1.5 text-xs">
+                        <ul class="min-w-[11rem] flex-1 space-y-2 text-[13px]">
                             @foreach ($this->expensesByCategory as $slice)
                                 <li class="flex items-center gap-2">
-                                    <span class="size-2.5 shrink-0 rounded-full" style="background-color: {{ $slice['color'] }}"></span>
-                                    <span class="flex-1 truncate text-zinc-300">{{ $slice['label'] }}</span>
-                                    <span class="text-zinc-500">{{ number_format($slice['percent'], 1, ',', '.') }}%</span>
-                                    <span class="w-20 text-right font-medium text-white">{{ Money::format($slice['amount']) }}</span>
+                                    <span class="size-2.5 shrink-0 rounded-[3px]" style="background-color: {{ $slice['color'] }}"></span>
+                                    <span class="flex-1 truncate text-ink">{{ $slice['label'] }}</span>
+                                    <span class="text-xs text-muted tabular-nums" data-countup="{{ $slice['percent'] }}" data-countup-format="percent1">{{ number_format($slice['percent'], 1, ',', '.') }}%</span>
+                                    <span class="w-24 text-right font-semibold text-ink tabular-nums" data-countup="{{ $slice['amount'] }}">{{ Money::format($slice['amount']) }}</span>
                                 </li>
                             @endforeach
                         </ul>
                     </div>
                 @endif
             </div>
+        </div>
 
+        {{-- Listas: ocupam o que sobra da tela no computador e rolam por dentro --}}
+        <div class="grid grid-cols-1 gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-2">
             {{-- Cartões --}}
-            <div class="flex min-h-0 flex-col rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-                <div class="flex items-center justify-between">
-                    <flux:heading>{{ __('Cards in the month') }}</flux:heading>
-                    <flux:button variant="ghost" size="xs" :href="route('cards.index')" wire:navigate>{{ __('See cards') }}</flux:button>
+            <div class="t-fade flex min-w-0 flex-col rounded-2xl border border-line bg-surface p-4 lg:min-h-0" style="--t-delay: 240ms">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-[15px] font-bold text-ink">{{ __('Cards in the month') }}</h2>
+                    <a href="{{ route('cards.index') }}" wire:navigate class="app-link">{{ __('See cards') }} <span class="t-arrow" aria-hidden="true">→</span></a>
                 </div>
 
                 @if ($this->cards->isEmpty())
-                    <div class="flex flex-1 items-center justify-center py-6 text-sm text-zinc-500">{{ __('You have no cards yet.') }}</div>
+                    <div class="flex flex-1 items-center justify-center py-6 text-sm text-muted">{{ __('You have no cards yet.') }}</div>
                 @else
-                    <ul class="mt-3 min-h-0 flex-1 space-y-3.5 overflow-y-auto pr-1">
+                    <ul class="app-scroll -mx-2 mt-2 flex flex-col gap-0.5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
                         @foreach ($this->cards as $card)
                             @php
                                 $spent = (int) $card->spent;
@@ -496,20 +562,21 @@ new #[Title('Dashboard')] class extends Component {
                                     ? min(100, (int) round($spent / $card->credit_limit * 100))
                                     : null;
                             @endphp
-                            <li wire:key="dash-card-{{ $card->id }}">
+                            <li wire:key="dash-card-{{ $card->id }}" class="app-row rounded-xl px-2 py-2.5">
                                 <div class="flex items-center gap-3 text-sm">
-                                    <span class="size-2.5 shrink-0 rounded-full {{ $card->account->color->solid() }}"></span>
-                                    <span class="flex-1 truncate font-medium text-white">{{ $card->name }}</span>
-                                    <flux:badge size="sm" :color="$card->isCredit() ? 'amber' : 'zinc'">{{ $card->type->label() }}</flux:badge>
-                                    <span class="w-24 text-right font-medium text-red-400">{{ Money::format($spent) }}</span>
+                                    <span class="min-w-0 flex-1 truncate font-semibold text-ink">
+                                        {{ $card->name }}
+                                        <span class="text-xs font-medium text-muted">· {{ $card->type->label() }}</span>
+                                    </span>
+                                    <span class="whitespace-nowrap font-bold text-neg tabular-nums" data-countup="{{ $spent }}">{{ Money::format($spent) }}</span>
                                 </div>
 
                                 @if ($usage !== null)
-                                    <div class="mt-1.5 flex items-center gap-3">
-                                        <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-zinc-800">
-                                            <div @class(['h-full rounded-full', 'bg-accent' => $usage < 80, 'bg-red-500' => $usage >= 80]) style="width: {{ $usage }}%"></div>
+                                    <div class="mt-2 flex items-center gap-3">
+                                        <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2">
+                                            <div @class(['t-progress h-full rounded-full', 'bg-brand' => $usage < 80, 'bg-neg' => $usage >= 80]) style="width: {{ $usage }}%"></div>
                                         </div>
-                                        <span class="w-24 text-right text-[11px] text-zinc-500">{{ $usage }}% {{ __('of limit') }}</span>
+                                        <span class="w-24 text-right text-xs text-muted tabular-nums"><span data-countup="{{ $usage }}" data-countup-format="percent0">{{ $usage }}%</span> {{ __('of limit') }}</span>
                                     </div>
                                 @endif
                             </li>
@@ -519,42 +586,30 @@ new #[Title('Dashboard')] class extends Component {
             </div>
 
             {{-- Últimos lançamentos --}}
-            <div class="flex min-h-0 flex-col rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-                <div class="flex items-center justify-between">
-                    <flux:heading>{{ __('Latest transactions') }}</flux:heading>
-                    <flux:button variant="ghost" size="xs" :href="route('accounts.index')" wire:navigate>{{ __('See accounts') }}</flux:button>
+            <div class="t-fade flex min-w-0 flex-col rounded-2xl border border-line bg-surface p-4 lg:min-h-0" style="--t-delay: 300ms">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-[15px] font-bold text-ink">{{ __('Latest transactions') }}</h2>
+                    <a href="{{ route('accounts.index') }}" wire:navigate class="app-link">{{ __('See accounts') }} <span class="t-arrow" aria-hidden="true">→</span></a>
                 </div>
 
                 @if ($this->recentTransactions->isEmpty())
-                    <div class="flex flex-1 items-center justify-center py-6 text-sm text-zinc-500">{{ __('No transactions yet.') }}</div>
+                    <div class="flex flex-1 items-center justify-center py-6 text-sm text-muted">{{ __('No transactions yet.') }}</div>
                 @else
-                    <ul class="mt-2 min-h-0 flex-1 divide-y divide-zinc-800 overflow-y-auto pr-1">
+                    <ul class="app-scroll -mx-2 mt-2 flex flex-col gap-0.5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
                         @foreach ($this->recentTransactions as $transaction)
-                            <li wire:key="dash-tx-{{ $transaction->id }}" class="flex items-center gap-3 py-2">
-                                <div @class([
-                                    'flex size-8 shrink-0 items-center justify-center rounded-full',
-                                    'bg-emerald-500/15 text-emerald-400' => $transaction->isIncome(),
-                                    'bg-red-500/15 text-red-400' => ! $transaction->isIncome(),
-                                ])>
-                                    @if ($transaction->isIncome())
-                                        <flux:icon.arrow-down-left class="size-4" />
-                                    @else
-                                        <flux:icon.arrow-up-right class="size-4" />
-                                    @endif
-                                </div>
-
+                            <li wire:key="dash-tx-{{ $transaction->id }}" class="app-row flex items-center gap-3 rounded-xl px-2 py-2.5">
                                 <div class="min-w-0 flex-1">
-                                    <div class="truncate text-sm font-medium text-white">{{ $transaction->description }}</div>
-                                    <div class="truncate text-xs text-zinc-500">
-                                        {{ $transaction->date->format('d/m/Y') }} · {{ $transaction->card?->name ?? $transaction->account?->name }}
+                                    <div class="truncate text-sm font-semibold text-ink">{{ $transaction->description }}</div>
+                                    <div class="truncate text-xs text-muted">
+                                        {{ $transaction->card?->name ?? $transaction->account?->name }} · {{ $transaction->date->format('d/m/Y') }}
                                     </div>
                                 </div>
 
                                 <div @class([
-                                    'whitespace-nowrap text-sm font-semibold',
-                                    'text-emerald-400' => $transaction->isIncome(),
-                                    'text-red-400' => ! $transaction->isIncome(),
-                                ])>
+                                    'whitespace-nowrap text-sm font-bold tabular-nums',
+                                    'text-pos' => $transaction->isIncome(),
+                                    'text-neg' => ! $transaction->isIncome(),
+                                ]) data-countup="{{ $transaction->amount }}" data-countup-prefix="{{ $transaction->isIncome() ? '+ ' : '- ' }}">
                                     {{ $transaction->isIncome() ? '+' : '-' }} {{ Money::format($transaction->amount) }}
                                 </div>
                             </li>

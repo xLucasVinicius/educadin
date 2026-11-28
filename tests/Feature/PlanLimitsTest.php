@@ -22,7 +22,7 @@ function premiumUser(?string $until = null): User
 
 function newAccount(string $name)
 {
-    return Livewire::test('pages::accounts.index')
+    return Livewire::test('pages::accounts.index')->call('load')
         ->call('create')
         ->set('name', $name)
         ->set('type', 'checking')
@@ -79,7 +79,7 @@ test('a free user cannot create more cards than the limit', function () {
     Card::factory()->for($user)->count(2)->create(['account_id' => $account->id]);
     $this->actingAs($user);
 
-    Livewire::test('pages::cards.index')
+    Livewire::test('pages::cards.index')->call('load')
         ->call('create')
         ->set('name', 'Terceiro')
         ->set('type', 'debit')
@@ -107,7 +107,7 @@ test('a locked account shows the lock cover and hides its transactions', functio
     $accounts = Account::factory()->for($user)->count(4)->create();
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->call('select', $accounts[0]->id)
         ->assertDontSee('data-test="plan-lock"', false)
         ->assertSee('data-test="new-transaction-button"', false)
@@ -123,7 +123,7 @@ test('nothing can be created or edited in a locked account', function () {
     $existing = Transaction::factory()->forAccount($locked)->create(['description' => 'Antigo', 'date' => '2026-11-05']);
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->call('select', $locked->id)
         ->call('createTransaction')
         ->set('description', 'Novo')
@@ -143,7 +143,7 @@ test('a locked account can still be deleted', function () {
     $accounts = Account::factory()->for($user)->count(4)->create();
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->call('confirmDelete', $accounts[3]->id)
         ->call('delete');
 
@@ -156,7 +156,7 @@ test('a locked card shows the lock cover and blocks invoice payment', function (
     $cards = Card::factory()->for($user)->credit()->count(3)->create(['account_id' => $account->id, 'credit_limit' => 500000, 'closing_day' => 28, 'due_day' => 10]);
     $this->actingAs($user);
 
-    Livewire::test('pages::cards.index')
+    Livewire::test('pages::cards.index')->call('load')
         ->call('select', $cards[2]->id)
         ->assertSee('data-test="plan-lock"', false)
         ->call('payInvoice');
@@ -170,7 +170,7 @@ test('a free user cannot create more recurring transactions than the limit', fun
     RecurringTransaction::factory()->forAccount($account)->count(3)->create();
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->call('createTransaction')
         ->set('description', 'Quarta')
         ->set('amount', '10,00')
@@ -196,7 +196,7 @@ test('free users are limited to 12 installments and premium to 24', function (bo
     Card::factory()->for($user)->credit()->create(['account_id' => $account->id, 'credit_limit' => 5000000, 'closing_day' => 28, 'due_day' => 10]);
     $this->actingAs($user);
 
-    $test = Livewire::test('pages::cards.index')
+    $test = Livewire::test('pages::cards.index')->call('load')
         ->call('createTransaction')
         ->set('description', 'Compra')
         ->set('amount', '2400,00')

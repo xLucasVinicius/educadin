@@ -16,6 +16,10 @@ export default defineConfig({
                 bunny('Instrument Sans', {
                     weights: [400, 500, 600],
                 }),
+                // Fonte das páginas públicas (início, login e cadastro).
+                bunny('Manrope', {
+                    weights: [400, 500, 600, 700, 800],
+                }),
             ],
         }),
         tailwindcss(),

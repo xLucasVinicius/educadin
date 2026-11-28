@@ -28,7 +28,7 @@ test('total balance sums every account including transactions', function () {
     Transaction::factory()->forAccount($b)->create(['amount' => 10000, 'date' => dashDay(2)]);
     $this->actingAs($user);
 
-    $component = Livewire::test('pages::dashboard');
+    $component = Livewire::test('pages::dashboard')->call('load');
 
     expect($component->instance()->totalBalance)->toBe(170000);
     $component->assertSee(Money::format(170000), false);
@@ -44,7 +44,7 @@ test('month totals count only accounts of the current month', function () {
     Transaction::factory()->forCard($card)->create(['amount' => 99999, 'date' => dashDay(3)]);
     $this->actingAs($user);
 
-    $component = Livewire::test('pages::dashboard');
+    $component = Livewire::test('pages::dashboard')->call('load');
 
     expect($component->instance()->monthTotals)->toBe(['income' => 50000, 'expense' => 20000]);
 });
@@ -59,7 +59,7 @@ test('spending by category includes accounts and cards and adds up to 100 percen
     Transaction::factory()->forAccount($account)->income()->create(['amount' => 90000, 'date' => dashDay(1)]);
     $this->actingAs($user);
 
-    $slices = Livewire::test('pages::dashboard')->instance()->expensesByCategory;
+    $slices = Livewire::test('pages::dashboard')->call('load')->instance()->expensesByCategory;
 
     expect($slices)->toHaveCount(2)
         ->and($slices[0]['label'])->toBe('Alimentação')
@@ -79,7 +79,7 @@ test('categories beyond the sixth are grouped as others', function () {
     }
     $this->actingAs($user);
 
-    $slices = Livewire::test('pages::dashboard')->instance()->expensesByCategory;
+    $slices = Livewire::test('pages::dashboard')->call('load')->instance()->expensesByCategory;
 
     expect($slices)->toHaveCount(7)
         ->and($slices[6]['label'])->toBe('Outros')
@@ -98,7 +98,7 @@ test('balance series covers every month of the year and leaves future months emp
     Transaction::factory()->forAccount($account)->income()->create(['amount' => 50000, 'date' => '2026-11-02']);
     $this->actingAs($user);
 
-    $series = Livewire::test('pages::dashboard')->instance()->balanceSeries;
+    $series = Livewire::test('pages::dashboard')->call('load')->instance()->balanceSeries;
 
     expect($series)->toHaveCount(12)
         ->and($series[0]['label'])->toBe(ucfirst(CarbonImmutable::parse('2026-01-01')->locale(app()->getLocale())->translatedFormat('M')))
@@ -115,7 +115,7 @@ test('chart geometry is built for the months that already happened', function ()
     Account::factory()->for($user)->create(['initial_balance' => 100000]);
     $this->actingAs($user);
 
-    $chart = Livewire::test('pages::dashboard')->instance()->chart;
+    $chart = Livewire::test('pages::dashboard')->call('load')->instance()->chart;
 
     expect($chart['months'])->toHaveCount(12)
         ->and($chart['dots'])->toHaveCount(11)
@@ -132,7 +132,7 @@ test('cards show the month spending and ignore other users data', function () {
     Account::factory()->for($user)->create();
     $this->actingAs($user);
 
-    Livewire::test('pages::dashboard')
+    Livewire::test('pages::dashboard')->call('load')
         ->assertSee('Meu Cartao')
         ->assertDontSee('Cartao Alheio')
         ->assertSee(Money::format(25000), false);
@@ -145,7 +145,7 @@ test('latest transactions list only the user own records', function () {
     Transaction::factory()->create(['description' => 'Lancamento alheio', 'date' => dashDay(1)]);
     $this->actingAs($user);
 
-    Livewire::test('pages::dashboard')
+    Livewire::test('pages::dashboard')->call('load')
         ->assertSee('Meu lancamento')
         ->assertDontSee('Lancamento alheio');
 });
@@ -155,11 +155,25 @@ test('the dashboard has no month navigation and always shows the current month',
     Account::factory()->for($user)->create();
     $this->actingAs($user);
 
-    $component = Livewire::test('pages::dashboard');
+    $component = Livewire::test('pages::dashboard')->call('load');
 
     $component->assertDontSee('wire:click="previousMonth"', false)
         ->assertDontSee('wire:click="nextMonth"', false)
         ->assertSee('data-test="current-month"', false);
 
     expect($component->instance()->monthLabel)->toBe(\Illuminate\Support\Str::ucfirst(now()->locale(app()->getLocale())->translatedFormat('F \d\e Y')));
+});
+
+test('the dashboard opens with a skeleton and loads the numbers right after', function () {
+    $user = User::factory()->create();
+    Account::factory()->for($user)->create(['initial_balance' => 170000]);
+    $this->actingAs($user);
+
+    Livewire::test('pages::dashboard')
+        ->assertSee('data-test="dashboard-skeleton"', false)
+        ->assertSee('wire:init="load"', false)
+        ->assertDontSee(Money::format(170000), false)
+        ->call('load')
+        ->assertDontSee('data-test="dashboard-skeleton"', false)
+        ->assertSee(Money::format(170000), false);
 });

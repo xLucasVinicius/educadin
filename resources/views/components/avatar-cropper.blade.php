@@ -7,7 +7,7 @@
     Usa $wire da página que contém o componente (savePhoto / removePhoto).
 --}}
 <div
-    class="my-6 flex flex-col gap-6 rounded-xl border border-zinc-800 bg-zinc-900/40 p-5 sm:flex-row sm:items-center"
+    class="my-6 flex flex-col gap-6 rounded-2xl border border-line bg-surface p-5 sm:flex-row sm:items-center"
     x-data="{
         size: 256,
         img: null,
@@ -96,7 +96,7 @@
             <div class="mt-3 flex flex-wrap gap-2">
                 <label>
                     <input type="file" class="sr-only" accept="image/jpeg,image/png,image/webp" x-on:change="pick($event)" data-test="photo-input" />
-                    <span class="inline-flex h-8 cursor-pointer items-center rounded-lg bg-accent px-3 text-sm font-medium text-black">
+                    <span class="inline-flex h-8 cursor-pointer items-center rounded-lg bg-brand px-3 text-sm font-semibold text-[#17150f] transition-colors hover:bg-gold-400 active:scale-[0.98]">
                         {{ $url ? __('Change photo') : __('Choose photo') }}
                     </span>
                 </label>
@@ -116,7 +116,7 @@
             x-ref="canvas"
             width="256"
             height="256"
-            class="size-48 shrink-0 cursor-grab touch-none rounded-full border border-zinc-700 active:cursor-grabbing"
+            class="size-48 shrink-0 cursor-grab touch-none rounded-full border border-line active:cursor-grabbing"
             x-on:pointerdown="down($event)"
             x-on:pointermove="move($event)"
             x-on:pointerup="up()"
@@ -126,7 +126,7 @@
         <div class="w-full max-w-xs">
             <flux:text class="text-sm">{{ __('Drag the photo to adjust the framing.') }}</flux:text>
 
-            <label class="mt-3 block text-sm text-zinc-400">
+            <label class="mt-3 block text-sm text-muted">
                 {{ __('Zoom') }}
                 <input type="range" min="1" max="3" step="0.01" class="mt-1 w-full accent-amber-500" x-model.number="zoom" x-on:input="draw()" />
             </label>
@@ -140,8 +140,8 @@
         </div>
     </div>
 
-    <p x-show="error" x-cloak x-text="error" class="text-sm text-red-400"></p>
+    <p x-show="error" x-cloak x-text="error" class="text-sm text-neg"></p>
     @error('croppedPhoto')
-        <p class="text-sm text-red-400">{{ $message }}</p>
+        <p class="text-sm text-neg">{{ $message }}</p>
     @enderror
 </div>

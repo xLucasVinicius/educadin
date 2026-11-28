@@ -121,3 +121,31 @@ test('the photo shows up in the sidebar menu', function () {
 
     $this->actingAs($user)->get(route('dashboard'))->assertOk()->assertSee('profile/photo', false);
 });
+
+test('other users photos use a signed link that works without logging in', function () {
+    $other = User::factory()->create();
+    $this->actingAs($other);
+    Livewire::test('pages::settings.profile')->set('croppedPhoto', photoDataUrl())->call('savePhoto');
+    $other->refresh();
+    auth()->logout();
+
+    $url = $other->avatarUrl();
+
+    expect($url)->toContain('profile/photo/'.$other->id)->toContain('signature=');
+
+    $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+    $this->get(route('avatars.show', $other))->assertForbidden();
+});
+
+test('loading a saved account photo on the login page does not change where login goes next', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    Livewire::test('pages::settings.profile')->set('croppedPhoto', photoDataUrl())->call('savePhoto');
+    $user->refresh();
+    auth()->logout();
+
+    $this->get($user->avatarUrl())->assertOk();
+
+    $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
+        ->assertRedirect(route('dashboard', absolute: false));
+});

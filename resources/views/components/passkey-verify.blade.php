@@ -61,10 +61,10 @@
                    class="text-sm text-center text-red-600 dark:text-red-400"></p>
             </div>
 
-            <div class="my-6 flex items-center gap-3 text-xs text-zinc-400 uppercase">
-                <div class="h-px flex-1 bg-white/10"></div>
+            <div class="my-6 flex items-center gap-3 text-xs text-muted uppercase">
+                <div class="h-px flex-1 bg-line"></div>
                 <span>{{ $separator }}</span>
-                <div class="h-px flex-1 bg-white/10"></div>
+                <div class="h-px flex-1 bg-line"></div>
             </div>
         </div>
     </template>

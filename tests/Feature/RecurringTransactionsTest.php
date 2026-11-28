@@ -123,7 +123,7 @@ test('a recurring transaction can be created from the form', function () {
     $account = Account::factory()->for($user)->create();
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->call('createTransaction')
         ->set('description', 'Aluguel')
         ->set('amount', '1.500,00')
@@ -145,7 +145,7 @@ test('a recurrence starting in the future posts nothing yet', function () {
     Account::factory()->for($user)->create();
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->call('createTransaction')
         ->set('description', 'Academia')
         ->set('amount', '99,90')
@@ -165,7 +165,7 @@ test('repeating a credit card purchase ignores installments', function () {
     Card::factory()->for($user)->credit()->create(['account_id' => $account->id, 'closing_day' => 28, 'due_day' => 10]);
     $this->actingAs($user);
 
-    Livewire::test('pages::cards.index')
+    Livewire::test('pages::cards.index')->call('load')
         ->call('createTransaction')
         ->set('description', 'Streaming')
         ->set('amount', '39,90')
@@ -187,7 +187,7 @@ test('a recurrence can be cancelled from the screen', function () {
     $recurring = RecurringTransaction::factory()->forAccount($account)->startingOn(now()->subDays(2)->toDateString())->create();
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->call('confirmCancelRecurring', $recurring->id)
         ->assertSet('cancellingRecurringId', $recurring->id)
         ->call('cancelRecurring')
@@ -202,7 +202,7 @@ test('a user cannot cancel the recurrence of someone else', function () {
     $foreign = recurringFor(User::factory()->create(), now()->toDateString());
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')->call('confirmCancelRecurring', $foreign->id)->assertNotFound();
+    Livewire::test('pages::accounts.index')->call('load')->call('confirmCancelRecurring', $foreign->id)->assertNotFound();
 
     expect($foreign->fresh()->isActive())->toBeTrue();
 });
@@ -214,7 +214,7 @@ test('editing the amount affects only the next months', function () {
     $recurring->generateDue();
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->call('editRecurring', $recurring->id)
         ->assertSet('editingRecurringId', $recurring->id)
         ->assertSet('recurringAmount', '100,00')
@@ -237,7 +237,7 @@ test('the recurring amount must be a positive valid value', function (string $va
     $recurring = RecurringTransaction::factory()->forAccount($account)->create(['amount' => 10000]);
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->call('editRecurring', $recurring->id)
         ->set('recurringAmount', $value)
         ->call('saveRecurring')
@@ -252,5 +252,5 @@ test('a user cannot edit the recurrence of someone else', function () {
     $foreign = recurringFor(User::factory()->create(), now()->toDateString());
     $this->actingAs($user);
 
-    Livewire::test('pages::accounts.index')->call('editRecurring', $foreign->id)->assertNotFound();
+    Livewire::test('pages::accounts.index')->call('load')->call('editRecurring', $foreign->id)->assertNotFound();
 });

@@ -427,5 +427,11 @@
     "One number": "Um número",
     "One special character (e.g. ! @ # $ %)": "Um caractere especial (ex.: ! @ # $ %)",
     "Reset your password": "Redefinição de senha",
-    "Account": "Conta"
+    "Account": "Conta",
+    "Sign-ups": "Cadastros",
+    "Access": "Acesso",
+    ":week in 7 days · :month in 30 days": ":week em 7 dias · :month em 30 dias",
+    "Premium · :free on the Free plan": "Premium · :free no Gratuito",
+    "verified · :admins admin|verified · :admins admins": "verificados · :admins admin|verificados · :admins admins",
+    ":count suspended|:count suspended": ":count suspenso|:count suspensos"
 }

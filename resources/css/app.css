@@ -95,9 +95,19 @@ input:-webkit-autofill:focus,
 input:-webkit-autofill:active,
 textarea:-webkit-autofill,
 select:-webkit-autofill {
+    -webkit-text-fill-color: var(--site-ink);
+    caret-color: var(--site-ink);
+    transition: background-color 600000s 0s, color 600000s 0s;
+}
+
+.dark input:-webkit-autofill,
+.dark input:-webkit-autofill:hover,
+.dark input:-webkit-autofill:focus,
+.dark input:-webkit-autofill:active,
+.dark textarea:-webkit-autofill,
+.dark select:-webkit-autofill {
     -webkit-text-fill-color: #ffffff;
     caret-color: #ffffff;
-    transition: background-color 600000s 0s, color 600000s 0s;
 }
 
 [data-flux-field]:not(ui-radio, ui-checkbox) {
@@ -117,3 +127,405 @@ select:focus[data-flux-control] {
 /* \[:where(&)\]:size-4 {
     @apply size-4;
 } */
+
+/* =================================================================
+   PÁGINAS PÚBLICAS (início, login, cadastro): tema claro e escuro
+   -----------------------------------------------------------------
+   Cores em variáveis: o tema claro é o padrão e .dark (no <html>)
+   troca os valores. Uso no Tailwind: bg-paper, bg-surface,
+   text-ink, text-muted, border-line, bg-brand, text-brand-ink,
+   text-pos, text-neg. O sistema (painel etc.) continua só escuro.
+   ================================================================= */
+@theme {
+    --font-brand: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+}
+
+@theme inline {
+    --color-paper: var(--site-paper);
+    --color-surface: var(--site-surface);
+    --color-surface-2: var(--site-surface-2);
+    --color-ink: var(--site-ink);
+    --color-muted: var(--site-muted);
+    --color-line: var(--site-line);
+    --color-brand: var(--site-brand);
+    --color-brand-ink: var(--site-brand-ink);
+    --color-pos: var(--site-pos);
+    --color-neg: var(--site-neg);
+    --color-brand-logo: var(--site-brand-logo);
+}
+
+:root {
+    --site-paper: #f6f4ef;
+    --site-surface: #ffffff;
+    --site-surface-2: #efece4;
+    --site-ink: #17150f;
+    --site-muted: #625d52;
+    --site-line: #e3ded2;
+    --site-brand: #f2a900;
+    --site-brand-ink: #8a5a00;
+    --site-pos: #0b7a52;
+    --site-neg: #b42318;
+    --site-brand-logo: #e6a000;
+    color-scheme: light;
+}
+
+.dark {
+    --site-paper: #0e0e0c;
+    --site-surface: #171714;
+    --site-surface-2: #1f1e1a;
+    --site-ink: #f2efe8;
+    --site-muted: #9b968b;
+    --site-line: #2b2a25;
+    --site-brand: #f2a900;
+    --site-brand-ink: #fabd1f;
+    --site-pos: #34d399;
+    --site-neg: #f87171;
+    --site-brand-logo: #f2a900;
+}
+
+/* Botões das páginas públicas */
+.site-btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold whitespace-nowrap;
+    transition: background-color var(--t-fast) var(--t-ease), border-color var(--t-fast) var(--t-ease), transform var(--t-fast) var(--t-ease);
+}
+.site-btn:active { transform: translateY(1px); }
+.site-btn-primary { @apply bg-brand text-[#17150f] hover:bg-gold-400; }
+.site-btn-ghost { @apply border border-line text-ink hover:bg-surface-2; }
+
+/* =================================================================
+   MOVIMENTO (estilo Transitions.dev): valores únicos para o sistema
+   inteiro, classes com prefixo t-*, e tudo desligado para quem pede
+   menos movimento no sistema operacional.
+   ================================================================= */
+:root {
+    --t-fast: 150ms;
+    --t-base: 240ms;
+    --t-slow: 520ms;
+    --t-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+    --t-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Troca de tema: a página inteira passa de um tema para o outro de uma vez
+   (View Transitions do navegador), em vez de cada elemento no seu ritmo. */
+/* Durante a troca, nenhuma transição própria (menu, chips) atrasa a mudança de cor. */
+.theme-instant,
+.theme-instant *,
+.theme-instant *::before,
+.theme-instant *::after {
+    transition: none !important;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 280ms;
+    animation-timing-function: var(--t-ease);
+}
+
+/* Ícone do botão de tema */
+.t-theme-icon {
+    transition: transform var(--t-base) var(--t-ease-out), opacity var(--t-fast) var(--t-ease);
+}
+.t-theme-sun { opacity: 1; transform: rotate(0) scale(1); }
+.t-theme-moon { opacity: 0; transform: rotate(-90deg) scale(0.6); }
+.dark .t-theme-sun { opacity: 0; transform: rotate(90deg) scale(0.6); }
+.dark .t-theme-moon { opacity: 1; transform: rotate(0) scale(1); }
+
+/* Entrada ao rolar a página (só com JavaScript ativo). */
+.js .t-reveal {
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity var(--t-slow) var(--t-ease-out), transform var(--t-slow) var(--t-ease-out);
+    transition-delay: var(--t-delay, 0ms);
+}
+.js .t-reveal.is-visible {
+    opacity: 1;
+    transform: none;
+}
+
+/* Barras do gráfico crescem quando aparecem. */
+.js .t-bar {
+    transform: scaleY(0);
+    transform-origin: bottom;
+    transition: transform 760ms var(--t-ease-out);
+    transition-delay: var(--t-delay, 0ms);
+}
+.js .is-visible .t-bar { transform: scaleY(1); }
+
+/* Entrada do formulário nas telas de acesso. */
+@keyframes t-rise {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+}
+.t-rise {
+    animation: t-rise var(--t-slow) var(--t-ease-out) both;
+    animation-delay: var(--t-delay, 0ms);
+}
+
+/* Único efeito de destaque: brilho dourado que se move devagar. */
+@keyframes t-drift {
+    from { transform: translate3d(-6%, -3%, 0) scale(1); }
+    to { transform: translate3d(6%, 4%, 0) scale(1.12); }
+}
+.t-glow { animation: t-drift 16s ease-in-out infinite alternate; }
+
+/* Rolagem suave ao clicar nos links do menu (só na página inicial). */
+@media (prefers-reduced-motion: no-preference) {
+    [data-smooth-scroll] {
+        scroll-behavior: smooth;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .js .t-reveal,
+    .js .t-bar {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+    .t-rise,
+    .t-glow { animation: none; }
+    .t-theme-icon,
+    .site-btn { transition: none !important; }
+    ::view-transition-old(root),
+    ::view-transition-new(root) { animation: none; }
+}
+
+/* =================================================================
+   SISTEMA (painel e menu): paleta grafite neutra
+   As mesmas utilidades (bg-paper, text-ink...) com cinzas sem tom
+   amarelado. O dourado fica só no item ativo do menu e nos dados.
+   ================================================================= */
+.app-ui {
+    --site-paper: #f4f4f5;
+    --site-surface: #ffffff;
+    --site-surface-2: #f0f0f1;
+    --site-ink: #18181b;
+    --site-muted: #52525b;
+    --site-line: #e4e4e7;
+    --site-brand-ink: #c28a00;
+    --site-brand-logo: #e6a000;
+}
+
+.dark .app-ui,
+.dark.app-ui {
+    --site-paper: #111111;
+    --site-surface: #1b1b1b;
+    --site-surface-2: #242424;
+    --site-ink: #ededed;
+    --site-muted: #a1a1aa;
+    --site-line: #2a2a2a;
+    --site-brand-ink: #f2a900;
+    --site-brand-logo: #f2a900;
+}
+
+/* Itens do menu lateral */
+.app-nav {
+    @apply flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-ink;
+    transition: background-color var(--t-fast) var(--t-ease), color var(--t-fast) var(--t-ease);
+}
+.app-nav:hover { @apply bg-surface-2; }
+.app-nav[data-current] {
+    @apply bg-surface font-bold text-brand-logo;
+    box-shadow: inset 0 0 0 1px var(--site-line);
+}
+.app-nav[data-current]::before {
+    content: "";
+    @apply size-1.5 shrink-0 rounded-full bg-brand;
+}
+
+/* Painéis, linhas e links do sistema */
+.app-tile { transition: border-color var(--t-fast) var(--t-ease); }
+.app-tile:hover { border-color: color-mix(in srgb, var(--site-ink) 22%, var(--site-line)); }
+.app-row { transition: background-color var(--t-fast) var(--t-ease); }
+.app-row:hover { @apply bg-surface-2; }
+.app-link {
+    @apply inline-flex items-center gap-1 text-[13px] font-semibold text-ink;
+}
+.app-link:hover { @apply underline underline-offset-4; }
+.app-link .t-arrow { transition: transform var(--t-fast) var(--t-ease); }
+.app-link:hover .t-arrow { transform: translateX(3px); }
+
+/* Entrada dos blocos ao abrir a página */
+.t-fade {
+    animation: t-rise 360ms var(--t-ease-out) both;
+    animation-delay: var(--t-delay, 0ms);
+}
+
+/* Barras do gráfico (SVG) crescem a partir da base */
+.t-bar-svg {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: t-grow 700ms var(--t-ease-out) both;
+    animation-delay: var(--t-delay, 0ms);
+}
+.t-bar-svg.t-down { transform-origin: top; }
+.t-bar-html {
+    transform-origin: bottom;
+    animation: t-grow 700ms var(--t-ease-out) both;
+    animation-delay: var(--t-delay, 0ms);
+    transition: opacity var(--t-fast) var(--t-ease);
+}
+.t-bar-html.t-down { transform-origin: top; }
+@keyframes t-grow {
+    from { transform: scaleY(0); }
+    to { transform: scaleY(1); }
+}
+
+/* Gráfico de linhas: cada linha se desenha mês a mês; os pontos surgem quando a linha passa. */
+.t-line-draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: t-draw 1400ms var(--t-ease-out) 150ms forwards;
+}
+@keyframes t-draw { to { stroke-dashoffset: 0; } }
+.t-pop {
+    opacity: 0;
+    animation: t-pop-in 260ms var(--t-ease-out) forwards;
+    animation-delay: var(--t-delay, 0ms);
+}
+@keyframes t-pop-in { to { opacity: 1; } }
+
+/* Rosca: cada fatia cresce a partir do seu início, uma depois da outra. */
+.t-donut {
+    animation: t-donut 800ms var(--t-ease-out) both;
+    animation-delay: var(--t-delay, 0ms);
+}
+@keyframes t-donut {
+    from { stroke-dasharray: 0 100; }
+    to { stroke-dasharray: var(--dash); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .t-line-draw { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; }
+    .t-pop { animation: none; opacity: 1; }
+    .t-donut { animation: none; }
+}
+
+/* Barras de progresso (uso do limite, essencial x não essencial): enchem da esquerda até o valor. */
+.t-progress {
+    animation: t-fill 900ms var(--t-ease-out) both;
+    animation-delay: var(--t-delay, 200ms);
+}
+@keyframes t-fill { from { width: 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .t-progress { animation: none; }
+}
+
+/* Esqueleto de carregamento (componente x-skeleton) */
+.t-skel {
+    border-radius: 8px;
+    background: linear-gradient(90deg, var(--site-surface-2) 0%, color-mix(in srgb, var(--site-surface-2) 55%, var(--site-surface)) 50%, var(--site-surface-2) 100%);
+    background-size: 200% 100%;
+    animation: t-shimmer 1.2s ease-in-out infinite;
+}
+@keyframes t-shimmer {
+    from { background-position: 100% 0; }
+    to { background-position: -100% 0; }
+}
+
+/* Menus suspensos do Flux (perfil, troca de conta) na paleta grafite */
+.app-ui [data-flux-menu] {
+    background-color: var(--site-surface) !important;
+    border-color: var(--site-line) !important;
+    color: var(--site-ink);
+}
+.app-ui [data-flux-menu-item] { color: var(--site-ink) !important; }
+.app-ui [data-flux-menu-item] [data-flux-menu-item-icon],
+.app-ui [data-flux-menu-item] svg { color: var(--site-muted) !important; }
+.app-ui [data-flux-menu-item][data-active],
+.app-ui [data-flux-menu-item]:hover { background-color: var(--site-surface-2) !important; }
+.app-ui [data-flux-menu-separator] { background-color: var(--site-line) !important; }
+.app-ui [data-flux-menu] [data-flux-heading] { color: var(--site-ink) !important; }
+.app-ui [data-flux-menu] [data-flux-text] { color: var(--site-muted) !important; }
+
+/* Abrir e fechar dos menus suspensos (perfil, troca de conta).
+   Abre um pouco mais devagar do que fecha, como nas outras transições. */
+.app-ui [data-flux-menu] {
+    transform-origin: top center;
+    transition:
+        opacity 320ms var(--t-ease),
+        transform 380ms var(--t-ease-out),
+        overlay 380ms allow-discrete,
+        display 380ms allow-discrete;
+}
+@starting-style {
+    .app-ui [data-flux-menu] {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.95);
+    }
+}
+.app-ui [data-flux-menu][popover]:not(:popover-open),
+.app-ui [data-flux-menu][hidden] {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+    transition-duration: 200ms, 200ms, 200ms, 200ms;
+}
+/* Itens só esmaecem (sem deslocar), para não criar barra de rolagem no menu durante a animação. */
+@keyframes t-menu-item {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+.app-ui [data-flux-menu] [data-flux-menu-item] {
+    animation: t-menu-item 320ms var(--t-ease) both;
+    animation-delay: 60ms;
+}
+.app-ui [data-flux-menu] [data-flux-menu-item]:nth-of-type(2) { animation-delay: 100ms; }
+.app-ui [data-flux-menu] [data-flux-menu-item]:nth-of-type(3) { animation-delay: 140ms; }
+@media (prefers-reduced-motion: reduce) {
+    .app-ui [data-flux-menu] { transition: none; }
+    .app-ui [data-flux-menu] [data-flux-menu-item] { animation: none; }
+}
+
+/* Movimento nos ícones dos botões Recorrentes (gira) e Transferir (vai e volta) */
+.t-icon-spin svg { transition: transform 500ms var(--t-ease-out); }
+.t-icon-spin:hover svg { transform: rotate(180deg); }
+@keyframes t-swap {
+    0%, 100% { transform: translateX(0); }
+    30% { transform: translateX(3px); }
+    65% { transform: translateX(-3px); }
+}
+.t-icon-swap:hover svg { animation: t-swap 600ms var(--t-ease); }
+@media (prefers-reduced-motion: reduce) {
+    .t-icon-spin svg { transition: none; }
+    .t-icon-spin:hover svg { transform: none; }
+    .t-icon-swap:hover svg { animation: none; }
+}
+
+/* Notificações (toast) e modais do Flux no tema escuro: mesmo grafite dos cards */
+/* O contêiner da notificação é só um invólucro: sem fundo próprio (evita a faixa "vazada" atrás). */
+.app-ui ui-toast-group,
+.app-ui ui-toast {
+    background-color: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+/* Só o cartão da notificação (o filho de data-flux-toast-dialog); o invólucro fica sem fundo. */
+.dark .app-ui [data-flux-toast-dialog] > div {
+    background-color: var(--site-surface) !important;
+    border-color: var(--site-line) !important;
+}
+.dark .app-ui dialog[data-flux-modal],
+.dark .app-ui [data-flux-modal] > dialog,
+.dark .app-ui ui-modal dialog,
+.dark .app-ui dialog[class*="dark:bg-zinc-"] {
+    background-color: var(--site-surface) !important;
+    border-color: var(--site-line) !important;
+}
+
+/* Rolagem fina dentro dos painéis */
+.app-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--site-line) transparent;
+    overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .t-fade,
+    .t-bar-svg,
+    .t-bar-html,
+    .t-skel { animation: none; }
+    .app-nav,
+    .app-tile,
+    .app-row,
+    .app-link .t-arrow { transition: none; }
+}

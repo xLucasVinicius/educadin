@@ -56,7 +56,7 @@ test('invoice lists only purchases inside its period', function () {
     Transaction::factory()->forCard($card)->create(['description' => 'Fora tarde', 'amount' => 4000, 'date' => '2026-11-11']);
     $this->actingAs($user);
 
-    $component = Livewire::test('pages::cards.index')->set('month', '2026-11');
+    $component = Livewire::test('pages::cards.index')->call('load')->set('month', '2026-11');
 
     $component->assertSee('Dentro')->assertDontSee('Fora cedo')->assertDontSee('Fora tarde');
     expect($component->instance()->invoice['total'])->toBe(1000);
@@ -67,7 +67,7 @@ test('saving a purchase moves the view to the invoice it belongs to', function (
     creditCard($user, ['closing_day' => 10]);
     $this->actingAs($user);
 
-    Livewire::test('pages::cards.index')
+    Livewire::test('pages::cards.index')->call('load')
         ->call('createTransaction')
         ->set('description', 'Compra')->set('amount', '10,00')
         ->set('date', '2026-11-15')->set('category', 'food')
@@ -83,7 +83,7 @@ test('paying an invoice creates an expense on the linked account and a payment',
     Transaction::factory()->forCard($card)->create(['amount' => 20000, 'date' => '2026-11-08']);
     $this->actingAs($user);
 
-    Livewire::test('pages::cards.index')
+    Livewire::test('pages::cards.index')->call('load')
         ->set('month', '2026-11')
         ->call('confirmPayInvoice')
         ->call('payInvoice')
@@ -107,7 +107,7 @@ test('an invoice cannot be paid twice', function () {
     Transaction::factory()->forCard($card)->create(['amount' => 30000, 'date' => '2026-11-05']);
     $this->actingAs($user);
 
-    Livewire::test('pages::cards.index')->set('month', '2026-11')->call('payInvoice')->call('payInvoice');
+    Livewire::test('pages::cards.index')->call('load')->set('month', '2026-11')->call('payInvoice')->call('payInvoice');
 
     expect(InvoicePayment::count())->toBe(1)
         ->and(Transaction::whereNull('card_id')->count())->toBe(1);
@@ -118,7 +118,7 @@ test('an empty invoice cannot be paid', function () {
     creditCard($user);
     $this->actingAs($user);
 
-    Livewire::test('pages::cards.index')->set('month', '2026-11')->call('payInvoice');
+    Livewire::test('pages::cards.index')->call('load')->set('month', '2026-11')->call('payInvoice');
 
     expect(InvoicePayment::count())->toBe(0);
 });
@@ -129,8 +129,8 @@ test('undoing a payment removes the payment and the account expense', function (
     Transaction::factory()->forCard($card)->create(['amount' => 30000, 'date' => '2026-11-05']);
     $this->actingAs($user);
 
-    Livewire::test('pages::cards.index')->set('month', '2026-11')->call('payInvoice');
-    Livewire::test('pages::cards.index')->set('month', '2026-11')->call('undoInvoicePayment', InvoicePayment::firstOrFail()->id);
+    Livewire::test('pages::cards.index')->call('load')->set('month', '2026-11')->call('payInvoice');
+    Livewire::test('pages::cards.index')->call('load')->set('month', '2026-11')->call('undoInvoicePayment', InvoicePayment::firstOrFail()->id);
 
     expect(InvoicePayment::count())->toBe(0)
         ->and(Transaction::whereNull('card_id')->count())->toBe(0);
@@ -142,7 +142,7 @@ test('deleting the account expense also undoes the payment', function () {
     Transaction::factory()->forCard($card)->create(['amount' => 30000, 'date' => '2026-11-05']);
     $this->actingAs($user);
 
-    Livewire::test('pages::cards.index')->set('month', '2026-11')->call('payInvoice');
+    Livewire::test('pages::cards.index')->call('load')->set('month', '2026-11')->call('payInvoice');
     Transaction::whereNull('card_id')->delete();
 
     expect(InvoicePayment::count())->toBe(0);
@@ -155,7 +155,7 @@ test('used credit ignores paid invoices', function () {
     Transaction::factory()->forCard($card)->create(['amount' => 20000, 'date' => '2026-11-05']);
     $this->actingAs($user);
 
-    $component = Livewire::test('pages::cards.index')->set('month', '2026-10')->call('payInvoice');
+    $component = Livewire::test('pages::cards.index')->call('load')->set('month', '2026-10')->call('payInvoice');
 
     expect($component->instance()->usedCredit)->toBe(20000);
     $component->assertSee(Money::format(480000), false);
@@ -166,10 +166,10 @@ test('the bill payment transaction cannot be edited from the account screen', fu
     $card = creditCard($user);
     Transaction::factory()->forCard($card)->create(['amount' => 30000, 'date' => '2026-11-05']);
     $this->actingAs($user);
-    Livewire::test('pages::cards.index')->set('month', '2026-11')->call('payInvoice');
+    Livewire::test('pages::cards.index')->call('load')->set('month', '2026-11')->call('payInvoice');
     $bill = Transaction::whereNull('card_id')->firstOrFail();
 
-    Livewire::test('pages::accounts.index')
+    Livewire::test('pages::accounts.index')->call('load')
         ->call('editTransaction', $bill->id)
         ->assertSet('editingTransactionId', null);
 });
@@ -180,7 +180,7 @@ test('only the owner pays invoices of the active card', function () {
     Transaction::factory()->forCard($foreign)->create(['amount' => 30000, 'date' => '2026-11-05']);
     $this->actingAs($user);
 
-    Livewire::test('pages::cards.index')->call('select', $foreign->id)->assertNotFound();
+    Livewire::test('pages::cards.index')->call('load')->call('select', $foreign->id)->assertNotFound();
 
     expect(InvoicePayment::count())->toBe(0);
 });
@@ -210,11 +210,11 @@ test('a purchase made after paying reopens the invoice with only the remaining a
     Transaction::factory()->forCard($card)->create(['amount' => 30000, 'date' => '2026-11-05']);
     $this->actingAs($user);
 
-    Livewire::test('pages::cards.index')->set('month', '2026-11')->call('payInvoice');
+    Livewire::test('pages::cards.index')->call('load')->set('month', '2026-11')->call('payInvoice');
 
     Transaction::factory()->forCard($card)->create(['amount' => 12000, 'date' => '2026-11-06']);
 
-    $component = Livewire::test('pages::cards.index')->set('month', '2026-11');
+    $component = Livewire::test('pages::cards.index')->call('load')->set('month', '2026-11');
     $invoice = $component->instance()->invoice;
 
     expect($invoice['total'])->toBe(42000)
@@ -236,11 +236,11 @@ test('undoing removes only the chosen payment', function () {
     Transaction::factory()->forCard($card)->create(['amount' => 30000, 'date' => '2026-11-05']);
     $this->actingAs($user);
 
-    Livewire::test('pages::cards.index')->set('month', '2026-11')->call('payInvoice');
+    Livewire::test('pages::cards.index')->call('load')->set('month', '2026-11')->call('payInvoice');
     Transaction::factory()->forCard($card)->create(['amount' => 12000, 'date' => '2026-11-06']);
 
-    Livewire::test('pages::cards.index')->set('month', '2026-11')->call('payInvoice');
-    Livewire::test('pages::cards.index')->set('month', '2026-11')->call('undoInvoicePayment', InvoicePayment::latest('id')->firstOrFail()->id);
+    Livewire::test('pages::cards.index')->call('load')->set('month', '2026-11')->call('payInvoice');
+    Livewire::test('pages::cards.index')->call('load')->set('month', '2026-11')->call('undoInvoicePayment', InvoicePayment::latest('id')->firstOrFail()->id);
 
     expect(InvoicePayment::count())->toBe(1)
         ->and(InvoicePayment::first()->amount)->toBe(30000);
@@ -252,14 +252,14 @@ test('the invoice value is what is still owed and the payment shows in the trans
     Transaction::factory()->forCard($card)->create(['description' => 'Compra A', 'amount' => 30000, 'date' => '2026-11-05']);
     $this->actingAs($user);
 
-    $component = Livewire::test('pages::cards.index')->set('month', '2026-11')->call('payInvoice');
+    $component = Livewire::test('pages::cards.index')->call('load')->set('month', '2026-11')->call('payInvoice');
 
     expect($component->instance()->invoice['remaining'])->toBe(0);
     $component->assertSee('Compra A')->assertSee('Pagamento de fatura');
 
     Transaction::factory()->forCard($card)->create(['amount' => 12000, 'date' => '2026-11-06']);
 
-    expect(Livewire::test('pages::cards.index')->set('month', '2026-11')->instance()->invoice['remaining'])->toBe(12000);
+    expect(Livewire::test('pages::cards.index')->call('load')->set('month', '2026-11')->instance()->invoice['remaining'])->toBe(12000);
 });
 
 test('payments of other users are never shown', function () {
@@ -274,5 +274,5 @@ test('payments of other users are never shown', function () {
     ]);
     $this->actingAs($user);
 
-    Livewire::test('pages::cards.index')->call('undoInvoicePayment', $foreignPayment->id)->assertNotFound();
+    Livewire::test('pages::cards.index')->call('load')->call('undoInvoicePayment', $foreignPayment->id)->assertNotFound();
 });

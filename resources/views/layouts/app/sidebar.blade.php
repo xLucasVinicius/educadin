@@ -1,56 +1,89 @@
+@php
+    // Páginas já no design novo: aceitam tema claro e escuro.
+    // As outras continuam só no escuro até serem redesenhadas.
+    $themeable = request()->routeIs('dashboard', 'accounts.*', 'cards.*', 'performance.*', 'plans.*', 'profile.*', 'security.*', 'admin.*');
+
+    $navItems = [
+        ['route' => 'dashboard', 'match' => 'dashboard', 'icon' => 'home', 'label' => __('Dashboard'), 'test' => null],
+        ['route' => 'accounts.index', 'match' => 'accounts.*', 'icon' => 'building-library', 'label' => __('Accounts'), 'test' => null],
+        ['route' => 'cards.index', 'match' => 'cards.*', 'icon' => 'credit-card', 'label' => __('Cards'), 'test' => null],
+        ['route' => 'performance.index', 'match' => 'performance.*', 'icon' => 'chart-bar', 'label' => __('Performance'), 'test' => 'performance-link'],
+        ['route' => 'plans.index', 'match' => 'plans.*', 'icon' => 'banknotes', 'label' => __('Plans'), 'test' => 'plans-link'],
+    ];
+@endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class(['dark' => ! $themeable || request()->cookie('educadin_theme') !== 'light'])>
     <head>
+        @if ($themeable)
+            @include('partials.site-theme')
+        @endif
         @include('partials.head')
     </head>
-    <body class="min-h-screen bg-white dark:bg-zinc-900">
-        <flux:sidebar sticky collapsible="mobile" class="border-e border-zinc-200 bg-zinc-50 dark:border-white/10 dark:bg-zinc-950">
+    <body
+        @class(['app-ui min-h-screen font-brand antialiased', 'bg-paper text-ink' => $themeable, 'bg-zinc-900' => ! $themeable])
+        @if (! $themeable) data-force-dark @endif
+    >
+        <flux:sidebar sticky collapsible="mobile" class="border-e border-line bg-paper">
             <flux:sidebar.header>
-                <x-app-logo :sidebar="true" href="{{ route('dashboard') }}" wire:navigate />
+                <a href="{{ route('dashboard') }}" wire:navigate class="flex items-center gap-2.5 rounded-lg px-2 py-1">
+                    <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand text-[#17150f]">
+                        <x-app-logo-icon class="size-5 fill-current" />
+                    </span>
+                    <span class="text-[17px] font-extrabold tracking-tight text-ink">Educa<span class="text-brand-logo">Din</span></span>
+                </a>
+                <flux:spacer />
+                @if ($themeable)
+                    <x-theme-toggle class="max-lg:hidden" />
+                @endif
                 <flux:sidebar.collapse class="lg:hidden" />
             </flux:sidebar.header>
 
-            <flux:sidebar.nav>
-                <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
-                    {{ __('Dashboard') }}
-                </flux:sidebar.item>
-
-                <flux:sidebar.item icon="building-library" :href="route('accounts.index')" :current="request()->routeIs('accounts.*')" wire:navigate>
-                    {{ __('Accounts') }}
-                </flux:sidebar.item>
-
-                <flux:sidebar.item icon="credit-card" :href="route('cards.index')" :current="request()->routeIs('cards.*')" wire:navigate>
-                    {{ __('Cards') }}
-                </flux:sidebar.item>
-
-                <flux:sidebar.item icon="chart-bar" :href="route('performance.index')" :current="request()->routeIs('performance.*')" wire:navigate data-test="performance-link">
-                    {{ __('Performance') }}
-                </flux:sidebar.item>
-
-                <flux:sidebar.item icon="banknotes" :href="route('plans.index')" :current="request()->routeIs('plans.*')" wire:navigate data-test="plans-link">
-                    {{ __('Plans') }}
-                </flux:sidebar.item>
-
-            </flux:sidebar.nav>
+            <nav class="flex flex-col gap-1" aria-label="{{ __('Menu') }}">
+                @foreach ($navItems as $item)
+                    <a
+                        href="{{ route($item['route']) }}"
+                        wire:navigate
+                        class="app-nav"
+                        @if (request()->routeIs($item['match'])) data-current aria-current="page" @endif
+                        @if ($item['test']) data-test="{{ $item['test'] }}" @endif
+                    >
+                        {{ $item['label'] }}
+                    </a>
+                @endforeach
+            </nav>
 
             <flux:spacer />
 
             @if (auth()->user()->isAdmin())
-                <flux:sidebar.nav>
-                    <flux:sidebar.item icon="shield-check" :href="route('admin.index')" :current="request()->routeIs('admin.*')" wire:navigate data-test="admin-link">
+                <nav class="flex flex-col gap-1" aria-label="{{ __('Admin') }}">
+                    <a
+                        href="{{ route('admin.index') }}"
+                        wire:navigate
+                        class="app-nav"
+                        @if (request()->routeIs('admin.*')) data-current aria-current="page" @endif
+                        data-test="admin-link"
+                    >
                         {{ __('Admin') }}
-                    </flux:sidebar.item>
-                </flux:sidebar.nav>
+                    </a>
+                </nav>
             @endif
 
             <x-desktop-user-menu class="hidden lg:block" :name="auth()->user()->name" />
         </flux:sidebar>
 
         <!-- Mobile User Menu -->
-        <flux:header sticky class="sticky top-0 z-30 border-b border-zinc-200 bg-zinc-50 lg:hidden dark:border-white/10 dark:bg-zinc-950">
+        <flux:header class="sticky top-0 z-30 border-b border-line bg-paper lg:hidden">
             <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
 
+            <a href="{{ route('dashboard') }}" wire:navigate class="ms-1 text-base font-extrabold tracking-tight text-ink">
+                Educa<span class="text-brand-logo">Din</span>
+            </a>
+
             <flux:spacer />
+
+            @if ($themeable)
+                <x-theme-toggle class="me-1" />
+            @endif
 
             <flux:dropdown position="top" align="end">
                 <flux:profile
@@ -99,6 +132,7 @@
             </flux:toast.group>
         @endpersist
 
+        @include('partials.site-scripts')
         @fluxScripts
     </body>
 </html>

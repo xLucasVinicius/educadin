@@ -247,50 +247,60 @@ new #[Title('Admin')] class extends Component {
     }
 }; ?>
 
-<section class="flex w-full flex-col gap-4 lg:h-[calc(100dvh-4.5rem)]">
+<section class="flex w-full flex-col gap-4 lg:h-[calc(100dvh-4rem)]">
     <div class="shrink-0">
-        <flux:heading size="xl" level="1">{{ __('Admin') }}</flux:heading>
-        <flux:subheading>{{ __('Registered users and access. Financial data is never shown here.') }}</flux:subheading>
+        <h1 class="text-2xl font-extrabold tracking-tight text-ink sm:text-[28px]">{{ __('Admin') }}</h1>
+        <p class="mt-1 text-sm text-muted">{{ __('Registered users and access. Financial data is never shown here.') }}</p>
     </div>
 
     @php
         $stats = $this->stats;
-        $cards = [
-            ['label' => __('Users'), 'value' => $stats['total']],
-            ['label' => __('New in 7 days'), 'value' => $stats['last7']],
-            ['label' => __('New in 30 days'), 'value' => $stats['last30']],
-            ['label' => __('Verified e-mail'), 'value' => $stats['verified']],
-            ['label' => __('Premium'), 'value' => $stats['premium']],
-            ['label' => __('Admins'), 'value' => $stats['admins']],
-            ['label' => __('Suspended'), 'value' => $stats['suspended']],
+        $groups = [
+            [
+                'label' => __('Sign-ups'),
+                'value' => $stats['total'],
+                'hint' => __(':week in 7 days · :month in 30 days', ['week' => '+'.$stats['last7'], 'month' => '+'.$stats['last30']]),
+            ],
+            [
+                'label' => __('Plans'),
+                'value' => $stats['premium'],
+                'hint' => __('Premium · :free on the Free plan', ['free' => max(0, $stats['total'] - $stats['premium'])]),
+            ],
+            [
+                'label' => __('Access'),
+                'value' => $stats['verified'],
+                'hint' => trans_choice('verified · :admins admin|verified · :admins admins', $stats['admins'], ['admins' => $stats['admins']]).' · '.trans_choice(':count suspended|:count suspended', $stats['suspended'], ['count' => $stats['suspended']]),
+            ],
         ];
         $me = auth()->user();
     @endphp
 
-    <div class="grid shrink-0 grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7" data-test="admin-stats">
-        @foreach ($cards as $card)
-            <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-                <div class="text-sm text-zinc-400">{{ $card['label'] }}</div>
-                <div class="mt-1 text-2xl font-semibold text-accent">{{ $card['value'] }}</div>
+    {{-- Números agrupados em três blocos --}}
+    <div class="grid shrink-0 grid-cols-1 gap-3 sm:grid-cols-3" data-test="admin-stats">
+        @foreach ($groups as $group)
+            <div class="app-tile t-fade rounded-2xl border border-line bg-surface px-4 py-3.5" style="--t-delay: {{ $loop->index * 60 }}ms">
+                <div class="text-xs font-semibold text-muted">{{ $group['label'] }}</div>
+                <div class="mt-1 text-2xl font-extrabold tracking-tight tabular-nums text-ink" data-countup="{{ $group['value'] }}" data-countup-format="int">{{ $group['value'] }}</div>
+                <div class="text-xs text-muted">{{ $group['hint'] }}</div>
             </div>
         @endforeach
     </div>
 
     <div class="flex shrink-0 items-center justify-between gap-3">
-        <flux:heading size="lg">{{ __('Users') }}</flux:heading>
+        <h2 class="text-[15px] font-bold text-ink">{{ __('Users') }}</h2>
         <div class="w-full max-w-xs">
             <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" :placeholder="__('Search by name or e-mail')" clearable data-test="admin-search" />
         </div>
     </div>
 
     @if ($this->users->isEmpty())
-        <div class="rounded-xl border border-dashed border-zinc-800 px-6 py-12 text-center">
+        <div class="rounded-2xl border border-dashed border-line px-6 py-12 text-center">
             <flux:text>{{ __('No users found.') }}</flux:text>
         </div>
     @else
-        <div class="min-h-0 flex-1 divide-y divide-zinc-800 overflow-y-auto rounded-xl border border-zinc-800 bg-zinc-900/40" data-test="admin-user-list">
+        <div class="app-scroll t-fade min-h-0 flex-1 divide-y divide-line overflow-y-auto rounded-2xl border border-line bg-surface" data-test="admin-user-list">
             @foreach ($this->users as $user)
-                <div wire:key="user-{{ $user->id }}" class="flex flex-wrap items-center gap-4 px-4 py-3">
+                <div wire:key="user-{{ $user->id }}" class="app-row flex flex-wrap items-center gap-4 px-4 py-3">
                     @if ($user->avatar_path)
                         <img
                             src="{{ route('admin.users.photo', ['user' => $user, 'v' => substr(md5($user->avatar_path), 0, 8)]) }}"
@@ -299,14 +309,14 @@ new #[Title('Admin')] class extends Component {
                             data-test="admin-user-photo-{{ $user->id }}"
                         />
                     @else
-                        <div class="flex size-10 shrink-0 items-center justify-center rounded-full bg-zinc-800 text-sm font-semibold text-zinc-200">
+                        <div class="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-2 text-sm font-semibold text-ink">
                             {{ $user->initials() }}
                         </div>
                     @endif
 
                     <div class="min-w-0 flex-1">
                         <div class="flex flex-wrap items-center gap-2">
-                            <span class="truncate font-medium text-white">{{ $user->name }}</span>
+                            <span class="truncate font-semibold text-ink">{{ $user->name }}</span>
                             @if ($user->isOwner())
                                 <flux:badge size="sm" color="amber">{{ __('Owner') }}</flux:badge>
                             @elseif ($user->is_admin)
@@ -328,7 +338,7 @@ new #[Title('Admin')] class extends Component {
                                 <flux:badge size="sm" color="zinc">{{ __('E-mail not verified') }}</flux:badge>
                             @endunless
                         </div>
-                        <div class="truncate text-sm text-zinc-400">
+                        <div class="truncate text-sm text-muted">
                             {{ $user->email }} · {{ __('Joined :date', ['date' => $user->created_at->format('d/m/Y')]) }}
                             @if ($user->two_factor_confirmed_at) · {{ __('2FA on') }}@endif
                         </div>

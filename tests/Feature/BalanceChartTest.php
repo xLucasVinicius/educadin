@@ -42,7 +42,7 @@ test('the balance chart has axis values on the borders', function () {
     Transaction::factory()->forAccount($account)->income()->create(['amount' => 50000, 'date' => now()->toDateString()]);
     $this->actingAs($user);
 
-    $chart = Livewire::test('pages::dashboard')->instance()->chart;
+    $chart = Livewire::test('pages::dashboard')->call('load')->instance()->chart;
 
     expect($chart['ticks'])->not->toBeEmpty()
         ->and(collect($chart['ticks'])->pluck('label')->all())->each->toStartWith('R$')
@@ -61,7 +61,7 @@ test('every month has a hover area and every point a tooltip with its value', fu
     Account::factory()->for($user)->create(['initial_balance' => 123456]);
     $this->actingAs($user);
 
-    $component = Livewire::test('pages::dashboard');
+    $component = Livewire::test('pages::dashboard')->call('load');
     $html = $component->html();
 
     foreach (range(0, 11) as $i) {
@@ -85,7 +85,7 @@ test('the chart title says which year is shown', function () {
     Account::factory()->for($user)->create();
     $this->actingAs($user);
 
-    Livewire::test('pages::dashboard')->assertSeeText('2026');
+    Livewire::test('pages::dashboard')->call('load')->assertSeeText('2026');
 });
 
 test('the line chart comes before the category chart', function () {
@@ -93,7 +93,7 @@ test('the line chart comes before the category chart', function () {
     Account::factory()->for($user)->create();
     $this->actingAs($user);
 
-    $html = Livewire::test('pages::dashboard')->html();
+    $html = Livewire::test('pages::dashboard')->call('load')->html();
 
     expect(strpos($html, __('Balance evolution')))->toBeLessThan(strpos($html, __('Spending by category')));
 });
