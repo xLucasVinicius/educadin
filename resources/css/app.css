@@ -205,6 +205,45 @@ select:focus[data-flux-control] {
     --t-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* ---------------------------------------------------------------
+   HOVER SUAVE: links, botões e itens clicáveis (inclusive os do Flux)
+   trocam cor, fundo, borda, sombra e opacidade com uma transição curta,
+   em vez de "pular". Fica na camada base: quem já tem transition-* do
+   Tailwind ou uma transição própria (app-nav, site-btn, t-*) continua com
+   a sua. No foco pelo teclado a troca é imediata.
+   --------------------------------------------------------------- */
+@layer base {
+    a,
+    button,
+    summary,
+    [role="button"],
+    [role="option"],
+    [role="menuitem"],
+    [role="tab"],
+    [data-flux-menu-item],
+    [data-flux-navlist-item],
+    [data-flux-button],
+    [data-flux-tab] {
+        transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform;
+        transition-duration: 180ms;
+        transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    :is(a, button, summary, [role="button"], [role="option"], [role="menuitem"], [role="tab"], [data-flux-button]):focus-visible {
+        transition-duration: 0s;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    /* Campos de texto ficam de fora: o truque do preenchimento automático depende de uma transição longa. */
+    *:not(input, textarea, select),
+    *::before,
+    *::after {
+        transition-duration: 0s !important;
+        transition-delay: 0s !important;
+    }
+}
+
 /* Troca de tema: a página inteira passa de um tema para o outro de uma vez
    (View Transitions do navegador), em vez de cada elemento no seu ritmo. */
 /* Durante a troca, nenhuma transição própria (menu, chips) atrasa a mudança de cor. */
@@ -339,9 +378,11 @@ select:focus[data-flux-control] {
 .app-row { transition: background-color var(--t-fast) var(--t-ease); }
 .app-row:hover { @apply bg-surface-2; }
 .app-link {
-    @apply inline-flex items-center gap-1 text-[13px] font-semibold text-ink;
+    @apply inline-flex items-center gap-1 text-[13px] font-semibold text-ink underline underline-offset-4;
+    text-decoration-color: transparent;
+    transition: text-decoration-color var(--t-fast) var(--t-ease), color var(--t-fast) var(--t-ease);
 }
-.app-link:hover { @apply underline underline-offset-4; }
+.app-link:hover { text-decoration-color: currentColor; }
 .app-link .t-arrow { transition: transform var(--t-fast) var(--t-ease); }
 .app-link:hover .t-arrow { transform: translateX(3px); }
 

@@ -7,6 +7,7 @@ use App\Enums\TradeSide;
 use App\Models\InvestmentAsset;
 use App\Models\InvestmentDividend;
 use App\Models\InvestmentQuote;
+use App\Models\InvestmentTarget;
 use App\Models\InvestmentTrade;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -317,6 +318,59 @@ class Portfolio
                 ->sum('amount'),
             'dividends_upcoming' => (int) InvestmentDividend::where('user_id', $userId)->upcoming()->sum('amount'),
         ];
+    }
+
+    /** Diferença (em pontos percentuais) abaixo da qual a classe está "na meta". */
+    public const TARGET_TOLERANCE = 0.5;
+
+    /**
+     * Atual × meta por classe de ativo. Entram as classes com ativos e as que têm meta
+     * (sem ativo, aparecem com 0% atual). Classe sem meta fica com target e diff nulos.
+     * Também devolve as fatias da meta (start/percent) para o anel de dentro da rosca.
+     *
+     * @param  array<string, mixed>|null  $summary  resultado de summary(), para não recalcular
+     * @return array{has_targets: bool, classes: array<int, array<string, mixed>>, target_slices: array<int, array<string, mixed>>}
+     */
+    public static function allocation(int $userId, ?array $summary = null): array
+    {
+        $summary ??= self::summary($userId);
+        $targets = InvestmentTarget::where('user_id', $userId)->get()->keyBy(fn (InvestmentTarget $t) => $t->type->value);
+        $byType = collect($summary['by_type'])->keyBy(fn (array $s) => $s['type']->value);
+        $total = (int) $summary['value'];
+
+        $classes = collect(AssetType::cases())
+            ->filter(fn (AssetType $type) => ($byType[$type->value]['value'] ?? 0) > 0 || $targets->has($type->value))
+            ->map(function (AssetType $type) use ($byType, $targets, $total) {
+                $value = (int) ($byType[$type->value]['value'] ?? 0);
+                $current = $total > 0 ? round($value / $total * 100, 1) : 0.0;
+                $target = $targets->has($type->value) ? $targets[$type->value]->percent / 100 : null;
+                $diff = $target === null ? null : round($current - $target, 1);
+
+                return [
+                    'type' => $type,
+                    'label' => $type->label(),
+                    'color' => $type->color(),
+                    'value' => $value,
+                    'current' => $current,
+                    'target' => $target,
+                    'diff' => $diff,
+                    'status' => $diff === null ? null : (abs($diff) < self::TARGET_TOLERANCE ? 'ok' : ($diff > 0 ? 'above' : 'below')),
+                ];
+            })
+            ->values();
+
+        $start = 0.0;
+        $slices = $classes->filter(fn (array $c) => $c['target'] !== null && $c['target'] > 0)
+            ->map(function (array $c) use (&$start) {
+                $slice = ['type' => $c['type'], 'label' => $c['label'], 'color' => $c['color'], 'percent' => $c['target'], 'start' => round($start, 3)];
+                $start += $c['target'];
+
+                return $slice;
+            })
+            ->values()
+            ->all();
+
+        return ['has_targets' => $targets->isNotEmpty(), 'classes' => $classes->all(), 'target_slices' => $slices];
     }
 
     /**

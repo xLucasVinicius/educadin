@@ -116,6 +116,12 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->hasMany(InvestmentAsset::class);
     }
 
+    /** Metas de alocação por classe de ativo. */
+    public function investmentTargets(): HasMany
+    {
+        return $this->hasMany(InvestmentTarget::class);
+    }
+
     /**
      * Endereço da foto de perfil, ou null quando vale a foto padrão.
      * Para o próprio usuário logado, a rota privada; para qualquer outro caso

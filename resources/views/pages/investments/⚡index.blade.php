@@ -4,7 +4,9 @@ use App\Concerns\ManagesInvestments;
 use App\Enums\AssetType;
 use App\Support\Money;
 use App\Support\Portfolio;
+use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -157,6 +159,115 @@ new #[Title('Investimentos')] class extends Component {
         ];
     }
 
+    /**
+     * Atual × meta por classe (rosca dupla).
+     *
+     * @return array<string, mixed>
+     */
+    #[Computed]
+    public function allocation(): array
+    {
+        return Portfolio::allocation(Auth::id(), $this->summary);
+    }
+
+    /** Metas digitadas no modal: classe => "35" ou "12,5" (vazio = sem meta). */
+    public array $targets = [];
+
+    /**
+     * Classes que aparecem no modal de metas: as que a pessoa tem e as que já têm meta.
+     *
+     * @return array<int, AssetType>
+     */
+    #[Computed]
+    public function targetTypes(): array
+    {
+        return collect($this->allocation['classes'])->pluck('type')->all() ?: [AssetType::Stock, AssetType::Fii];
+    }
+
+    public function openTargets(): void
+    {
+        if ($this->denyWithoutInvestments()) {
+            return;
+        }
+
+        $this->resetValidation();
+        $saved = Auth::user()->investmentTargets()->pluck('percent', 'type');
+        $this->targets = collect($this->targetTypes)
+            ->mapWithKeys(fn (AssetType $type) => [$type->value => isset($saved[$type->value])
+                ? rtrim(rtrim(number_format($saved[$type->value] / 100, 2, ',', ''), '0'), ',')
+                : ''])
+            ->all();
+
+        Flux::modal('targets-form')->show();
+    }
+
+    public function saveTargets(): void
+    {
+        if ($this->denyWithoutInvestments()) {
+            return;
+        }
+
+        $allowed = array_map(fn (AssetType $t) => $t->value, $this->targetTypes);
+        $values = [];
+
+        foreach ($this->targets as $type => $raw) {
+            if (! in_array($type, $allowed, true)) {
+                continue;
+            }
+
+            $text = trim(str_replace('%', '', (string) $raw));
+
+            if ($text === '') {
+                continue;
+            }
+
+            if (! preg_match('/^\d{1,3}([.,]\d{1,2})?$/', $text)) {
+                $this->addError('targets.'.$type, 'Use um número, como 35 ou 12,5.');
+
+                continue;
+            }
+
+            $percent = (int) round((float) str_replace(',', '.', $text) * 100);
+
+            if ($percent > 10000) {
+                $this->addError('targets.'.$type, 'A meta vai de 0 a 100%.');
+
+                continue;
+            }
+
+            if ($percent > 0) {
+                $values[$type] = $percent;
+            }
+        }
+
+        if ($this->getErrorBag()->isNotEmpty()) {
+            return;
+        }
+
+        $sum = array_sum($values);
+
+        // Tudo vazio apaga as metas; senão, a soma tem de dar exatamente 100%.
+        if ($values !== [] && $sum !== 10000) {
+            $this->addError('targets', 'As metas precisam somar 100% (agora: '.rtrim(rtrim(number_format($sum / 100, 2, ',', '.'), '0'), ',').'%).');
+
+            return;
+        }
+
+        $user = Auth::user();
+
+        DB::transaction(function () use ($user, $values) {
+            $user->investmentTargets()->whereNotIn('type', array_keys($values))->delete();
+
+            foreach ($values as $type => $percent) {
+                $user->investmentTargets()->updateOrCreate(['type' => $type], ['percent' => $percent]);
+            }
+        });
+
+        unset($this->allocation, $this->targetTypes);
+        Flux::modal('targets-form')->close();
+        Flux::toast(variant: 'success', text: $values === [] ? 'Metas removidas.' : 'Metas salvas.');
+    }
+
     /** O plano atual tem Investimentos? */
     #[Computed]
     public function canInvest(): bool
@@ -179,7 +290,7 @@ new #[Title('Investimentos')] class extends Component {
 
     protected function afterInvestmentChange(): void
     {
-        unset($this->summary, $this->evolution, $this->dividendMonths, $this->dividendChart, $this->assetOptions);
+        unset($this->summary, $this->evolution, $this->dividendMonths, $this->dividendChart, $this->assetOptions, $this->allocation, $this->targetTypes);
     }
 }; ?>
 
@@ -542,34 +653,95 @@ new #[Title('Investimentos')] class extends Component {
         </div>
 
         <div class="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-            {{-- Rosca por classe de ativo --}}
-            <div class="t-fade flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4" style="--t-delay: 80ms" data-test="type-donut">
-                <h2 class="text-[15px] font-bold text-ink">Por classe de ativo</h2>
-                <div class="flex justify-center py-2">
-                    <svg viewBox="-1 -1 38 38" class="size-36 -rotate-90 overflow-visible" role="img" aria-label="Divisão por classe">
-                        <circle cx="18" cy="18" r="15.9155" fill="none" style="stroke: var(--site-surface-2)" stroke-width="5" />
+            {{-- Rosca por classe: anel de fora = atual; anel de dentro (mais fino) = meta, quando há metas --}}
+            @php
+                $alloc = $this->allocation;
+                $hasTargets = $alloc['has_targets'];
+                $pp = fn (float $v) => rtrim(rtrim(number_format(abs($v), 1, ',', '.'), '0'), ',');
+            @endphp
+            <div class="t-fade flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-surface p-4" style="--t-delay: 80ms" data-test="type-donut">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-[15px] font-bold text-ink">Por classe de ativo</h2>
+                    <flux:button size="xs" variant="ghost" icon="adjustments-horizontal" wire:click="openTargets" data-test="{{ $hasTargets ? 'edit-targets-button' : 'set-targets-button' }}">
+                        {{ $hasTargets ? 'Editar metas' : 'Definir metas' }}
+                    </flux:button>
+                </div>
+
+                <div class="relative mx-auto py-2">
+                    <svg viewBox="-1 -1 38 38" class="size-40 -rotate-90 overflow-visible" role="img" aria-label="{{ $hasTargets ? 'Divisão por classe: atual por fora, meta por dentro' : 'Divisão por classe' }}" @if ($hasTargets) data-test="double-donut" @endif>
+                        <circle cx="18" cy="18" r="15.9155" fill="none" style="stroke: var(--site-surface-2)" stroke-width="{{ $hasTargets ? 4 : 5 }}" />
                         @foreach ($s['by_type'] as $slice)
                             <circle
                                 cx="18" cy="18" r="15.9155" fill="none"
-                                stroke="{{ $slice['color'] }}" stroke-width="5"
+                                stroke="{{ $slice['color'] }}" stroke-width="{{ $hasTargets ? 4 : 5 }}"
                                 stroke-dasharray="{{ $slice['percent'] }} {{ round(100 - $slice['percent'], 3) }}"
                                 stroke-dashoffset="{{ -$slice['start'] }}"
                                 class="t-donut"
                                 style="--dash: {{ $slice['percent'] }} {{ round(100 - $slice['percent'], 3) }}; --t-delay: {{ 200 + $loop->index * 120 }}ms"
                             ><title>{{ $slice['label'] }}: {{ Money::format($slice['value']) }}</title></circle>
                         @endforeach
+
+                        @if ($hasTargets)
+                            <circle cx="18" cy="18" r="11.4" fill="none" pathLength="100" style="stroke: var(--site-surface-2)" stroke-width="2" />
+                            @foreach ($alloc['target_slices'] as $slice)
+                                <circle
+                                    cx="18" cy="18" r="11.4" fill="none" pathLength="100"
+                                    stroke="{{ $slice['color'] }}" stroke-width="2" stroke-opacity="0.6"
+                                    stroke-dasharray="{{ $slice['percent'] }} {{ round(100 - $slice['percent'], 3) }}"
+                                    stroke-dashoffset="{{ -$slice['start'] }}"
+                                    class="t-donut"
+                                    style="--dash: {{ $slice['percent'] }} {{ round(100 - $slice['percent'], 3) }}; --t-delay: {{ 320 + $loop->index * 120 }}ms"
+                                    data-test="target-slice-{{ $slice['type']->value }}"
+                                ><title>Meta {{ $slice['label'] }}: {{ $pp($slice['percent']) }}%</title></circle>
+                            @endforeach
+                        @endif
                     </svg>
+                    {{-- Centro: patrimônio --}}
+                    <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                        <span class="text-[10px] text-muted">Patrimônio</span>
+                        <span class="text-xs font-bold text-ink tabular-nums">{{ Money::compact($s['value']) }}</span>
+                    </div>
                 </div>
-                <ul class="space-y-2 text-[13px]">
-                    @foreach ($s['by_type'] as $slice)
-                        <li class="flex items-center gap-2">
-                            <span class="size-2.5 shrink-0 rounded-[3px]" style="background-color: {{ $slice['color'] }}"></span>
-                            <span class="flex-1 text-ink">{{ $slice['label'] }}</span>
-                            <span class="text-xs text-muted tabular-nums">{{ number_format($slice['percent'], 1, ',', '.') }}%</span>
-                            <span class="w-28 text-right font-semibold text-ink tabular-nums">{{ Money::format($slice['value']) }}</span>
-                        </li>
-                    @endforeach
-                </ul>
+
+                @if ($hasTargets)
+                    <p class="text-center text-[11px] text-muted" data-test="donut-legend">Fora: atual · Dentro: meta</p>
+                    <ul class="space-y-2 text-[13px]" data-test="allocation-list">
+                        @foreach ($alloc['classes'] as $c)
+                            <li class="flex items-center gap-2" data-test="allocation-{{ $c['type']->value }}">
+                                <span class="size-2.5 shrink-0 rounded-[3px]" style="background-color: {{ $c['color'] }}"></span>
+                                <span class="min-w-0 flex-1 truncate text-ink">{{ $c['label'] }}</span>
+                                <span class="text-xs text-muted tabular-nums">
+                                    <span class="font-semibold text-ink">{{ $pp($c['current']) }}%</span>
+                                    / {{ $c['target'] === null ? '—' : $pp($c['target']).'%' }}
+                                </span>
+                                <span @class([
+                                    'w-16 text-right text-xs font-semibold tabular-nums',
+                                    'text-pos' => $c['status'] === 'above',
+                                    'text-neg' => $c['status'] === 'below',
+                                    'text-muted font-normal' => in_array($c['status'], ['ok', null], true),
+                                ]) data-test="allocation-diff-{{ $c['type']->value }}">
+                                    @switch($c['status'])
+                                        @case('above') +{{ $pp($c['diff']) }} pp @break
+                                        @case('below') −{{ $pp($c['diff']) }} pp @break
+                                        @case('ok') na meta @break
+                                        @default sem meta
+                                    @endswitch
+                                </span>
+                            </li>
+                        @endforeach
+                    </ul>
+                @else
+                    <ul class="space-y-2 text-[13px]">
+                        @foreach ($s['by_type'] as $slice)
+                            <li class="flex items-center gap-2">
+                                <span class="size-2.5 shrink-0 rounded-[3px]" style="background-color: {{ $slice['color'] }}"></span>
+                                <span class="flex-1 text-ink">{{ $slice['label'] }}</span>
+                                <span class="text-xs text-muted tabular-nums">{{ number_format($slice['percent'], 1, ',', '.') }}%</span>
+                                <span class="w-28 text-right font-semibold text-ink tabular-nums">{{ Money::format($slice['value']) }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
             </div>
 
             {{-- Proventos por mês: recebidos (12 meses) e os a receber já anunciados --}}
@@ -690,6 +862,69 @@ new #[Title('Investimentos')] class extends Component {
         </div>
 
         <p class="text-xs text-muted">Cotações com atraso, da brapi.dev, atualizadas algumas vezes por dia útil; Stocks em dólar convertidos pelo dólar do dia. Renda fixa: valor na curva, pela taxa contratada. Sem cotação, vale o preço da última operação ou o valor que você digitar na tela do ativo.</p>
+    @endif
+
+    {{-- Metas por classe: soma ao vivo, Salvar só com 100% --}}
+    @if ($ready && $this->canInvest)
+    <flux:modal name="targets-form" class="md:w-[26rem]">
+        <form
+            wire:submit="saveTargets"
+            class="space-y-5"
+            x-data="{
+                get total() {
+                    return Object.values($wire.targets ?? {}).reduce((sum, raw) => {
+                        const n = parseFloat(String(raw ?? '').replace('%', '').replace(',', '.').trim());
+                        return sum + (isNaN(n) ? 0 : Math.round(n * 100));
+                    }, 0);
+                },
+                get empty() { return Object.values($wire.targets ?? {}).every(v => String(v ?? '').trim() === '' || parseFloat(String(v).replace(',', '.')) === 0) },
+                fmt(cents) { return (Math.abs(cents) / 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) },
+            }"
+        >
+            <div>
+                <flux:heading size="lg">Metas por classe</flux:heading>
+                <flux:text class="mt-1">Quanto da carteira você quer em cada classe. Deixe vazio para ficar sem meta.</flux:text>
+            </div>
+
+            <div class="space-y-2">
+                @foreach ($this->targetTypes as $type)
+                    <div class="flex items-center gap-3" wire:key="target-{{ $type->value }}">
+                        <span class="size-2.5 shrink-0 rounded-[3px]" style="background-color: {{ $type->color() }}"></span>
+                        <span class="flex-1 text-sm text-ink">{{ $type->label() }}</span>
+                        <div class="w-28">
+                            <flux:input wire:model="targets.{{ $type->value }}" inputmode="decimal" placeholder="0" size="sm" aria-label="Meta de {{ $type->label() }}" data-test="target-{{ $type->value }}">
+                                <x-slot name="iconTrailing"><span class="text-xs text-muted">%</span></x-slot>
+                            </flux:input>
+                        </div>
+                    </div>
+                    @error('targets.'.$type->value)
+                        <p class="text-right text-xs text-neg">{{ $message }}</p>
+                    @enderror
+                @endforeach
+            </div>
+
+            <div class="flex items-center justify-between border-t border-line pt-3 text-sm">
+                <span class="text-muted">Total</span>
+                <span class="font-bold tabular-nums" data-test="targets-total">
+                    <span x-show="total === 10000" class="text-pos">100% ✓</span>
+                    <span x-show="total < 10000 && ! empty" class="text-neg" x-text="'falta ' + fmt(10000 - total) + '%'"></span>
+                    <span x-show="total > 10000" class="text-neg" x-text="'passou ' + fmt(total - 10000) + '%'"></span>
+                    <span x-show="empty" class="text-muted font-normal">sem metas</span>
+                </span>
+            </div>
+            @error('targets')
+                <p class="text-xs text-neg" data-test="targets-error">{{ $message }}</p>
+            @enderror
+
+            <div class="flex gap-2">
+                <flux:spacer />
+                <flux:modal.close>
+                    <flux:button variant="ghost">{{ __('Cancel') }}</flux:button>
+                </flux:modal.close>
+                <flux:button variant="primary" type="submit" x-bind:disabled="total !== 10000 && ! empty" data-test="save-targets-button">{{ __('Save') }}</flux:button>
+            </div>
+        </form>
+    </flux:modal>
     @endif
 
     <x-investment-modals

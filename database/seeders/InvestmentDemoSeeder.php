@@ -62,6 +62,9 @@ class InvestmentDemoSeeder extends Seeder
         'ETH' => ['type' => AssetType::Crypto, 'name' => 'Ethereum', 'path' => [0 => 19000.0, 6 => 12500.0, 12 => 8456.88]],
     ];
 
+    /** Metas por classe (% da carteira), somando 100. */
+    private const TARGETS = ['stock' => 25, 'fii' => 20, 'etf' => 10, 'etf_intl' => 10, 'stock_intl' => 15, 'crypto' => 5, 'fixed_income' => 15];
+
     /** Dólar (R$ por US$) de demonstração nas operações em dólar; entre os pontos, linha reta. */
     private const USD_PATH = [0 => 5.42, 6 => 5.58, 12 => 5.74];
 
@@ -188,6 +191,12 @@ class InvestmentDemoSeeder extends Seeder
         }
 
         $this->fixedIncome($user);
+
+        // Metas por classe (somam 100%): umas acima, outras abaixo do atual.
+        $user->investmentTargets()->delete();
+        foreach (self::TARGETS as $type => $percent) {
+            $user->investmentTargets()->create(['type' => $type, 'percent' => $percent * 100]);
+        }
 
         // Stocks em dólar e cripto: a cotação de hoje vem da brapi (com token; 1 consulta por Stock e 1 para as criptos).
         if ($online) {
