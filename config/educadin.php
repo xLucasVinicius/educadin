@@ -55,7 +55,7 @@ return [
             'price' => 'R$ 0',
             'period' => 'para sempre',
             'description' => 'O essencial para organizar suas finanças.',
-            'limits' => ['accounts' => 3, 'cards' => 2, 'recurring' => 3, 'installments' => 12, 'history' => false],
+            'limits' => ['accounts' => 3, 'cards' => 2, 'recurring' => 3, 'installments' => 12, 'history' => false, 'investments' => false],
             'features' => [
                 'Até 3 contas',
                 'Até 2 cartões',
@@ -72,16 +72,44 @@ return [
             'price' => 'R$ 19,90',
             'period' => 'por mês',
             'description' => 'Sem limites e com ferramentas extras.',
-            'limits' => ['accounts' => null, 'cards' => null, 'recurring' => null, 'installments' => 24, 'history' => true],
+            'limits' => ['accounts' => null, 'cards' => null, 'recurring' => null, 'installments' => 24, 'history' => true, 'investments' => true],
             'features' => [
                 'Contas e cartões ilimitados',
                 'Lançamentos recorrentes ilimitados',
                 'Compras parceladas em até 24x',
                 'Desempenho com todo o histórico',
+                'Investimentos: ações, FIIs, ETFs, BDRs, Stocks em dólar, cripto e renda fixa, com preço médio, cotações e proventos automáticos',
                 'Em breve: metas e orçamento por categoria',
                 'Em breve: exportar lançamentos para planilha',
             ],
         ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Investimentos (em teste)
+    |--------------------------------------------------------------------------
+    |
+    | Cotações da brapi.dev, pensadas para caber no plano grátis (1.000
+    | consultas por mês, 1 ativo por consulta):
+    | - B3 (ações, FIIs, ETFs, BDRs): catálogo público, sem token, não gasta cota;
+    | - Stocks/ETFs em dólar: 1 consulta por ticker em cada horário de cotação;
+    | - cripto: 1 consulta por horário (todas as moedas juntas);
+    | - dólar, Selic e IPCA: 3 consultas por dia útil (para todos);
+    | - proventos (ações e FIIs): 1 consulta por ticker por semana.
+    | Conta de uma carteira de 33 ativos (11 ações, 8 FIIs, 9 Stocks,
+    | 2 cripto, 2 ETFs, 1 renda fixa), 22 dias úteis: 9×2×22 + 2×22 + 3×22
+    | + 19×4,3 ≈ 590 consultas, mais as feitas na hora pelos formulários.
+    |
+    */
+
+    'investments' => [
+        'quote_times' => array_values(array_filter(array_map('trim', explode(',', (string) env('BRAPI_QUOTE_TIMES', '12:30,18:30'))))),
+        // Proventos automáticos: dia da semana (0 = domingo … 6 = sábado) e horário (Brasília).
+        'dividends_day' => (int) env('BRAPI_DIVIDENDS_DAY', 6),
+        'dividends_time' => (string) env('BRAPI_DIVIDENDS_TIME', '08:00'),
+        // Dólar, Selic e IPCA do dia (dias úteis, Brasília).
+        'rates_time' => (string) env('BRAPI_RATES_TIME', '18:45'),
     ],
 
 ];

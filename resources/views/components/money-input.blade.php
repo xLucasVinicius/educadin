@@ -1,4 +1,4 @@
-@props(['model', 'label' => null, 'description' => null, 'allowNegative' => false])
+@props(['model', 'label' => null, 'description' => null, 'allowNegative' => false, 'prefix' => 'R$ '])
 
 {{--
     Campo de valor em reais com máscara automática (estilo caixa eletrônico).
@@ -14,6 +14,7 @@
     x-data="{
         model: @js($model),
         negative: @js($allowNegative),
+        prefix: @js($prefix),
         field() {
             return this.$root.querySelector('input');
         },
@@ -28,7 +29,7 @@
             return (negative ? '-' : '') + reais + ',' + cents;
         },
         display(raw) {
-            return 'R$ ' + this.plain(raw);
+            return this.prefix + this.plain(raw);
         },
         show(value) {
             const input = this.field();

@@ -1,12 +1,13 @@
 @php
     // Páginas já no design novo: aceitam tema claro e escuro.
     // As outras continuam só no escuro até serem redesenhadas.
-    $themeable = request()->routeIs('dashboard', 'accounts.*', 'cards.*', 'performance.*', 'plans.*', 'profile.*', 'security.*', 'admin.*');
+    $themeable = request()->routeIs('dashboard', 'accounts.*', 'cards.*', 'performance.*', 'investments.*', 'plans.*', 'profile.*', 'security.*', 'admin.*');
 
     $navItems = [
         ['route' => 'dashboard', 'match' => 'dashboard', 'icon' => 'home', 'label' => __('Dashboard'), 'test' => null],
         ['route' => 'accounts.index', 'match' => 'accounts.*', 'icon' => 'building-library', 'label' => __('Accounts'), 'test' => null],
         ['route' => 'cards.index', 'match' => 'cards.*', 'icon' => 'credit-card', 'label' => __('Cards'), 'test' => null],
+        ['route' => 'investments.index', 'match' => 'investments.*', 'icon' => 'chart-pie', 'label' => 'Investimentos', 'test' => 'investments-link', 'premium' => true],
         ['route' => 'performance.index', 'match' => 'performance.*', 'icon' => 'chart-bar', 'label' => __('Performance'), 'test' => 'performance-link'],
         ['route' => 'plans.index', 'match' => 'plans.*', 'icon' => 'banknotes', 'label' => __('Plans'), 'test' => 'plans-link'],
     ];
@@ -48,6 +49,10 @@
                         @if ($item['test']) data-test="{{ $item['test'] }}" @endif
                     >
                         {{ $item['label'] }}
+                        @if (($item['premium'] ?? false) && ! App\Support\PlanLimits::hasInvestments(auth()->user()))
+                            {{-- Recurso do Premium: cadeado pequeno no Gratuito. --}}
+                            <flux:icon.lock-closed variant="micro" class="ms-auto size-3.5 text-muted" aria-label="Premium" data-test="investments-lock" />
+                        @endif
                     </a>
                 @endforeach
             </nav>

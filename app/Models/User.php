@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -10,8 +11,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
@@ -110,6 +111,11 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->hasMany(Card::class);
     }
 
+    public function investmentAssets(): HasMany
+    {
+        return $this->hasMany(InvestmentAsset::class);
+    }
+
     /**
      * Endereço da foto de perfil, ou null quando vale a foto padrão.
      * Para o próprio usuário logado, a rota privada; para qualquer outro caso
@@ -129,7 +135,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             return route('profile.photo', ['v' => $version]);
         }
 
-        return \Illuminate\Support\Facades\URL::temporarySignedRoute(
+        return URL::temporarySignedRoute(
             'avatars.show',
             now()->addDay()->endOfDay(),
             ['user' => $this->id, 'v' => $version],

@@ -72,4 +72,20 @@ class Money
 
         return $ticks;
     }
+
+    /**
+     * Arredonda para cima até um valor "redondo" (1, 2 ou 5 × 10^n, em centavos de real):
+     * 83300 (R$ 833) => 100000 (R$ 1 mil); 430000 => 500000.
+     */
+    public static function niceCeil(int $cents): int
+    {
+        if ($cents <= 0) {
+            return 0;
+        }
+
+        $magnitude = 10 ** floor(log10($cents));
+        $normalized = $cents / $magnitude;
+
+        return (int) max(100, ($normalized <= 1 ? 1 : ($normalized <= 2 ? 2 : ($normalized <= 5 ? 5 : 10))) * $magnitude);
+    }
 }

@@ -512,12 +512,56 @@ select:focus[data-flux-control] {
     border-color: var(--site-line) !important;
 }
 
-/* Rolagem fina dentro dos painéis */
+/* =================================================================
+   ROLAGEM PERSONALIZADA: uma regra só para a página (html) e para os
+   painéis (.app-scroll). Trilho transparente, polegar em pílula na cor
+   das linhas (com borda transparente, para parecer mais fino) e no tom
+   do texto secundário ao passar o mouse. Usa as variáveis do tema de
+   cada elemento: claro/escuro, sistema (grafite) e site (tons quentes).
+   Chrome/Edge/Safari: ::-webkit-scrollbar; Firefox: scrollbar-*.
+   ================================================================= */
+html,
 .app-scroll {
-    scrollbar-width: thin;
-    scrollbar-color: var(--site-line) transparent;
+    --scroll-size: 10px;
+    --scroll-border: 2px;
+}
+.app-scroll {
+    --scroll-size: 6px;
+    --scroll-border: 1px;
     overscroll-behavior: contain;
 }
+
+@supports not selector(::-webkit-scrollbar) {
+    html,
+    .app-scroll {
+        scrollbar-width: thin;
+        scrollbar-color: var(--site-line) transparent;
+    }
+}
+
+html::-webkit-scrollbar,
+.app-scroll::-webkit-scrollbar { width: var(--scroll-size); height: var(--scroll-size); }
+html::-webkit-scrollbar-track,
+html::-webkit-scrollbar-corner,
+.app-scroll::-webkit-scrollbar-track,
+.app-scroll::-webkit-scrollbar-corner { background: transparent; }
+html::-webkit-scrollbar-thumb,
+.app-scroll::-webkit-scrollbar-thumb {
+    background-color: var(--site-line);
+    background-clip: padding-box;
+    border: var(--scroll-border) solid transparent;
+    border-radius: 9999px;
+    min-height: 32px;
+}
+html::-webkit-scrollbar-thumb:hover,
+.app-scroll::-webkit-scrollbar-thumb:hover,
+html::-webkit-scrollbar-thumb:active,
+.app-scroll::-webkit-scrollbar-thumb:active { background-color: var(--site-muted); }
+html::-webkit-scrollbar-button,
+.app-scroll::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+
+/* Seleção de texto no tom da marca */
+::selection { background-color: color-mix(in srgb, var(--site-brand) 30%, transparent); }
 
 @media (prefers-reduced-motion: reduce) {
     .t-fade,

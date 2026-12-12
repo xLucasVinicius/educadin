@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    // Cotações de ações e FIIs (módulo de Investimentos). O token fica só no .env.
+    'brapi' => [
+        'token' => env('BRAPI_TOKEN'),
+        'per_request' => (int) env('BRAPI_TICKERS_PER_REQUEST', 1), // grátis: 1; Startup: 10
+    ],
+
 ];

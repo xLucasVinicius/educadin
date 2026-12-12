@@ -47,6 +47,17 @@ class UserFactory extends Factory
     }
 
     /**
+     * Plano Premium sem vencimento.
+     */
+    public function premium(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'plan' => 'premium',
+            'premium_until' => null,
+        ]);
+    }
+
+    /**
      * Indicate that the model has two-factor authentication configured.
      */
     public function withTwoFactor(): static

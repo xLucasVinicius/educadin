@@ -60,6 +60,9 @@ class RichTestProfileSeeder
         $this->installments($nubankCredit, $itauCredit, $interCredit);
         $this->recurring($inter, $itau, $itauCredit, $interCredit);
         $this->invoicePayments([$nubankCredit, $itauCredit, $interCredit]);
+
+        // Carteira de investimentos de demonstração (ações e FIIs).
+        (new InvestmentDemoSeeder)->run();
     }
 
     /** Foto de exemplo (silhueta sobre degradê), para ver o perfil e o admin com imagem. */

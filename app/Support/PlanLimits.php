@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\Card;
 use App\Models\RecurringTransaction;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -53,6 +54,29 @@ class PlanLimits
     public static function hasFullHistory(User $user): bool
     {
         return (bool) self::limit($user, 'history');
+    }
+
+    /** O usuário pode usar Investimentos? (Premium vencido volta a não poder.) */
+    public static function hasInvestments(User $user): bool
+    {
+        return (bool) self::limit($user, 'investments');
+    }
+
+    /**
+     * Usuários que podem usar Investimentos hoje (para as tarefas agendadas).
+     *
+     * @return Builder<User>
+     */
+    public static function investmentUsers(): Builder
+    {
+        if (config('educadin.plans.free.limits.investments')) {
+            return User::query();
+        }
+
+        // Mesma regra de User::isPremium(), em SQL.
+        return User::query()
+            ->where('plan', 'premium')
+            ->where(fn ($q) => $q->whereNull('premium_until')->orWhereDate('premium_until', '>=', today()->toDateString()));
     }
 
     /**

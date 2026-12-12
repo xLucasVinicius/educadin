@@ -1,12 +1,13 @@
 <?php
 
+use App\Http\Controllers\LinkedAccountController;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\EnsureUserIsNotSuspended;
 use App\Http\Middleware\GenerateRecurringTransactions;
-use App\Http\Controllers\LinkedAccountController;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 
 Route::view('/', 'welcome')->name('home');
 
@@ -21,7 +22,7 @@ Route::get('profile/photo', function () {
 
 // Foto de um usuário específico por link assinado (ex.: contas salvas na tela de login,
 // troca de perfil). Não exige login, então não atrapalha o redirecionamento após entrar.
-Route::get('profile/photo/{user}', function (\App\Models\User $user) {
+Route::get('profile/photo/{user}', function (User $user) {
     abort_unless($user->avatar_path && Storage::disk('local')->exists($user->avatar_path), 404);
 
     return Storage::disk('local')->response($user->avatar_path, null, ['Cache-Control' => 'private, max-age=86400']);
@@ -40,6 +41,8 @@ Route::middleware(['auth', 'verified', EnsureUserIsNotSuspended::class, Generate
     Route::livewire('accounts', 'pages::accounts.index')->name('accounts.index');
     Route::livewire('cards', 'pages::cards.index')->name('cards.index');
     Route::livewire('performance', 'pages::performance.index')->name('performance.index');
+    Route::livewire('investments', 'pages::investments.index')->name('investments.index');
+    Route::livewire('investments/{asset}', 'pages::investments.show')->name('investments.show');
     Route::livewire('plans', 'pages::plans.index')->name('plans.index');
 });
 
@@ -48,7 +51,7 @@ Route::middleware(['auth', 'verified', EnsureUserIsNotSuspended::class, EnsureUs
     Route::livewire('admin', 'pages::admin.index')->name('admin.index');
 
     // Foto de perfil de qualquer usuário, só para quem administra.
-    Route::get('admin/users/{user}/photo', function (\App\Models\User $user) {
+    Route::get('admin/users/{user}/photo', function (User $user) {
         abort_unless($user->avatar_path && Storage::disk('local')->exists($user->avatar_path), 404);
 
         return Storage::disk('local')->response($user->avatar_path, null, ['Cache-Control' => 'private, max-age=31536000, immutable']);
