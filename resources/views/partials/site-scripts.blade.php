@@ -98,6 +98,7 @@
         }
 
         function reveal() {
+            root.classList.add('reveal-ready');
             var items = document.querySelectorAll('.t-reveal:not(.is-visible)');
 
             if (! ('IntersectionObserver' in window)) {
@@ -146,6 +147,7 @@
             var dark = wantedDark();
             if (root.classList.contains('dark') !== dark) root.classList.toggle('dark', dark);
             if (! root.classList.contains('js')) root.classList.add('js');
+            if (! root.classList.contains('reveal-ready')) root.classList.add('reveal-ready');
         }).observe(root, { attributes: true, attributeFilter: ['class'] });
 
         document.addEventListener('livewire:navigating', function (event) {

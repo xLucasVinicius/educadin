@@ -12,5 +12,9 @@
         root.classList.toggle('dark', dark);
         // Guarda também em cookie, para o servidor já mandar a página no tema certo.
         document.cookie = 'educadin_theme=' + (dark ? 'dark' : 'light') + ';path=/;max-age=31536000;SameSite=Lax';
+        // Se o script que revela as seções não rodar (erro, bloqueio), mostra tudo mesmo assim.
+        setTimeout(function () {
+            if (! root.classList.contains('reveal-ready')) root.classList.add('reveal-off');
+        }, 2500);
     })();
 </script>

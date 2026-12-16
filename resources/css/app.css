@@ -152,6 +152,7 @@ select:focus[data-flux-control] {
     --color-pos: var(--site-pos);
     --color-neg: var(--site-neg);
     --color-brand-logo: var(--site-brand-logo);
+    --color-on-brand: var(--site-on-brand);
 }
 
 :root {
@@ -166,6 +167,10 @@ select:focus[data-flux-control] {
     --site-pos: #0b7a52;
     --site-neg: #b42318;
     --site-brand-logo: #e6a000;
+    --site-on-brand: #17150f;
+    --site-glow: rgb(242 169 0 / 0.14);
+    --site-shadow-card: 0 1px 2px rgb(23 21 15 / 0.05), 0 4px 12px -2px rgb(23 21 15 / 0.06);
+    --site-shadow-float: 0 30px 80px -40px rgb(23 21 15 / 0.30);
     color-scheme: light;
 }
 
@@ -181,6 +186,10 @@ select:focus[data-flux-control] {
     --site-pos: #34d399;
     --site-neg: #f87171;
     --site-brand-logo: #f2a900;
+    --site-on-brand: #17150f;
+    --site-glow: rgb(242 169 0 / 0.10);
+    --site-shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.03), 0 1px 2px rgb(0 0 0 / 0.30), 0 4px 14px -4px rgb(0 0 0 / 0.45);
+    --site-shadow-float: 0 30px 80px -40px rgb(0 0 0 / 0.60);
 }
 
 /* Botões das páginas públicas */
@@ -189,7 +198,7 @@ select:focus[data-flux-control] {
     transition: background-color var(--t-fast) var(--t-ease), border-color var(--t-fast) var(--t-ease), transform var(--t-fast) var(--t-ease);
 }
 .site-btn:active { transform: translateY(1px); }
-.site-btn-primary { @apply bg-brand text-[#17150f] hover:bg-gold-400; }
+.site-btn-primary { @apply bg-brand text-on-brand hover:bg-gold-400; }
 .site-btn-ghost { @apply border border-line text-ink hover:bg-surface-2; }
 
 /* =================================================================
@@ -289,6 +298,20 @@ select:focus[data-flux-control] {
     transition-delay: var(--t-delay, 0ms);
 }
 .js .is-visible .t-bar { transform: scaleY(1); }
+
+/* Rede de segurança: se o script de revelar não rodar, ou na impressão, tudo aparece. */
+.reveal-off .t-reveal { opacity: 1; transform: none; }
+.reveal-off .t-bar { transform: none; }
+
+/* Foco visível nas páginas públicas: contorno na cor do texto, nos dois temas. */
+.site-page :is(a, button, [role="button"]):focus-visible {
+    outline: 2px solid var(--site-ink);
+    outline-offset: 2px;
+}
+@media print {
+    .js .t-reveal { opacity: 1 !important; transform: none !important; }
+    .js .t-bar { transform: none !important; }
+}
 
 /* Entrada do formulário nas telas de acesso. */
 @keyframes t-rise {

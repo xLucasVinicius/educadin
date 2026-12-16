@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-15T04:45:00Z",
+  "title": "Design System: EducaDin",
+  "extensions": {
+    "colorMeta": {
+      "dourado-educadin": { "role": "primary", "displayName": "Dourado EducaDin", "canonical": "#f2a900", "tonalRamp": ["#3a2600", "#5c3d00", "#7a5000", "#a16a00", "#cc8a00", "#f2a900", "#ffd14d", "#fff0bf"] },
+      "dourado-claro": { "role": "primary", "displayName": "Dourado claro", "canonical": "#fabd1f" },
+      "dourado-tinta": { "role": "primary", "displayName": "Dourado tinta", "canonical": "#8a5a00" },
+      "grafite-fundo": { "role": "neutral", "displayName": "Grafite", "canonical": "#111111", "tonalRamp": ["#141414", "#1f1f1f", "#2a2a2a", "#3d3d3d", "#565656", "#787878", "#d0d0d0", "#f4f4f4"] },
+      "grafite-cartao": { "role": "neutral", "displayName": "Grafite cartão", "canonical": "#1b1b1b" },
+      "grafite-cartao-2": { "role": "neutral", "displayName": "Grafite cartão 2", "canonical": "#242424" },
+      "grafite-linha": { "role": "neutral", "displayName": "Grafite linha", "canonical": "#2a2a2a" },
+      "grafite-texto": { "role": "neutral", "displayName": "Grafite texto", "canonical": "#ededed" },
+      "grafite-texto-2": { "role": "neutral", "displayName": "Grafite texto secundário", "canonical": "#a1a1aa" },
+      "cinza-fundo-claro": { "role": "neutral", "displayName": "Cinza fundo (claro)", "canonical": "#f4f4f5" },
+      "cinza-linha-claro": { "role": "neutral", "displayName": "Cinza linha (claro)", "canonical": "#e4e4e7" },
+      "cinza-texto-claro": { "role": "neutral", "displayName": "Cinza texto (claro)", "canonical": "#18181b" },
+      "papel": { "role": "neutral", "displayName": "Papel", "canonical": "#f6f4ef" },
+      "papel-linha": { "role": "neutral", "displayName": "Papel linha", "canonical": "#e3ded2" },
+      "tinta": { "role": "neutral", "displayName": "Tinta", "canonical": "#17150f" },
+      "tinta-2": { "role": "neutral", "displayName": "Tinta secundária", "canonical": "#625d52" },
+      "ganho": { "role": "status", "displayName": "Ganho", "canonical": "#34d399" },
+      "ganho-claro": { "role": "status", "displayName": "Ganho (claro)", "canonical": "#0b7a52" },
+      "perda": { "role": "status", "displayName": "Perda", "canonical": "#f87171" },
+      "perda-claro": { "role": "status", "displayName": "Perda (claro)", "canonical": "#b42318" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Só o título principal da página inicial." },
+      "headline": { "displayName": "Título da página", "purpose": "Título de cada página do sistema." },
+      "title": { "displayName": "Título do cartão", "purpose": "Título dos cartões." },
+      "body": { "displayName": "Corpo", "purpose": "Textos, linhas de tabela e listas." },
+      "label": { "displayName": "Rótulo", "purpose": "Eixos, legendas, rótulos de campos e dicas." }
+    },
+    "shadows": [
+      { "name": "card-rest-light", "value": "0 1px 2px rgb(23 21 15 / 0.05), 0 4px 12px -2px rgb(23 21 15 / 0.06)", "purpose": "Cartões em repouso no tema claro (decidido, ainda não aplicado no código)." },
+      { "name": "card-rest-dark", "value": "inset 0 1px 0 rgb(255 255 255 / 0.03), 0 1px 2px rgb(0 0 0 / 0.30), 0 4px 14px -4px rgb(0 0 0 / 0.45)", "purpose": "Cartões em repouso no tema escuro (decidido, ainda não aplicado no código)." },
+      { "name": "float", "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)", "purpose": "Balões, autocompletar e menus que abrem (shadow-lg)." },
+      { "name": "modal", "value": "0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)", "purpose": "Modais (shadow-xl)." }
+    ],
+    "motion": [
+      { "name": "t-fast", "value": "150ms", "purpose": "Hover do menu e dos botões do site." },
+      { "name": "hover", "value": "180ms cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Transição global de links, botões e itens do Flux." },
+      { "name": "t-base", "value": "240ms", "purpose": "Transições comuns." },
+      { "name": "t-slow", "value": "520ms", "purpose": "Entradas mais longas." },
+      { "name": "t-ease", "value": "cubic-bezier(0.2, 0.7, 0.2, 1)", "purpose": "Curva padrão." },
+      { "name": "t-ease-out", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Entrada dos blocos (t-fade), roscas e barras." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Cartão",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Bloco padrão do sistema: título em 15px negrito e conteúdo, levemente elevado.",
+      "html": "<div class=\"ds-card\"><h2 class=\"ds-card-title\">Proventos por mês</h2><p class=\"ds-card-value\">R$ 2.047,48</p><p class=\"ds-card-label\">Últimos 12 meses</p></div>",
+      "css": ".ds-card { background: #1b1b1b; color: #ededed; border: 1px solid #2a2a2a; border-radius: 16px; padding: 16px; font-family: Manrope, ui-sans-serif, system-ui, sans-serif; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.03), 0 1px 2px rgb(0 0 0 / 0.30), 0 4px 14px -4px rgb(0 0 0 / 0.45); } .ds-card-title { margin: 0 0 8px; font-size: 15px; font-weight: 700; } .ds-card-value { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; } .ds-card-label { margin: 4px 0 0; font-size: 11px; color: #a1a1aa; }"
+    },
+    {
+      "name": "Botão principal",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ação principal da tela: dourado com texto escuro.",
+      "html": "<button class=\"ds-btn-primary\">Nova operação</button>",
+      "css": ".ds-btn-primary { background: #f2a900; color: #17150f; border: none; border-radius: 12px; padding: 10px 20px; font: 600 14px Manrope, ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1), transform 150ms; } .ds-btn-primary:hover { background: #fabd1f; } .ds-btn-primary:active { transform: translateY(1px); } .ds-btn-primary:focus-visible { outline: 2px solid #fabd1f; outline-offset: 2px; transition-duration: 0s; }"
+    },
+    {
+      "name": "Botão fantasma",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Ação secundária, sem fundo.",
+      "html": "<button class=\"ds-btn-ghost\">Cancelar</button>",
+      "css": ".ds-btn-ghost { background: transparent; color: #ededed; border: 1px solid #2a2a2a; border-radius: 12px; padding: 10px 20px; font: 600 14px Manrope, ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-ghost:hover { background: #242424; } .ds-btn-ghost:active { transform: translateY(1px); } .ds-btn-ghost:focus-visible { outline: 2px solid #fabd1f; outline-offset: 2px; transition-duration: 0s; }"
+    },
+    {
+      "name": "Item do menu lateral",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Item do menu do sistema; o ativo tem texto e bolinha dourados.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item ds-nav-item-active\" href=\"#\">Investimentos</a><a class=\"ds-nav-item\" href=\"#\">Contas</a></nav>",
+      "css": ".ds-nav { display: flex; flex-direction: column; gap: 4px; width: 220px; background: #111111; padding: 8px; font-family: Manrope, ui-sans-serif, system-ui, sans-serif; } .ds-nav-item { display: flex; align-items: center; gap: 10px; border-radius: 12px; padding: 8px 12px; font-size: 14px; font-weight: 600; color: #ededed; text-decoration: none; transition: background-color 150ms cubic-bezier(0.2, 0.7, 0.2, 1); } .ds-nav-item:hover { background: #242424; } .ds-nav-item:focus-visible { outline: 2px solid #fabd1f; outline-offset: 1px; } .ds-nav-item-active { background: #1b1b1b; color: #f2a900; font-weight: 700; box-shadow: inset 0 0 0 1px #2a2a2a; } .ds-nav-item-active::before { content: ''; width: 6px; height: 6px; border-radius: 9999px; background: #f2a900; }"
+    },
+    {
+      "name": "Chip de filtro",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Pílula para trocar de conta ou de filtro; a ativa fica dourada.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip ds-chip-active\">Nubank</button><button class=\"ds-chip\">Inter</button></div>",
+      "css": ".ds-chips { display: flex; gap: 8px; font-family: Manrope, ui-sans-serif, system-ui, sans-serif; } .ds-chip { background: transparent; color: #ededed; border: 1px solid #2a2a2a; border-radius: 9999px; padding: 6px 12px; font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-chip:hover { background: #242424; } .ds-chip:active { transform: scale(0.98); } .ds-chip:focus-visible { outline: 2px solid #fabd1f; outline-offset: 2px; } .ds-chip-active { background: #1b1b1b; color: #f2a900; font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / 0.3); }"
+    },
+    {
+      "name": "Campo de dinheiro",
+      "kind": "input",
+      "refersTo": "card",
+      "description": "Campo de valor com prefixo R$ e vírgula decimal.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Valor</span><span class=\"ds-input\"><span class=\"ds-prefix\">R$</span><input value=\"1.250,00\" inputmode=\"decimal\"></span></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; width: 240px; font-family: Manrope, ui-sans-serif, system-ui, sans-serif; } .ds-field-label { font-size: 14px; font-weight: 500; color: #ededed; } .ds-input { display: flex; align-items: center; gap: 6px; background: #1b1b1b; border: 1px solid #2a2a2a; border-radius: 8px; padding: 8px 12px; transition: border-color 180ms; } .ds-input:focus-within { border-color: #f2a900; } .ds-prefix { color: #a1a1aa; font-size: 14px; } .ds-input input { flex: 1; min-width: 0; background: transparent; border: none; outline: none; color: #ededed; font: 400 14px Manrope, ui-sans-serif, system-ui, sans-serif; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Barra de gráfico com balão",
+      "kind": "custom",
+      "refersTo": "tooltip",
+      "description": "Assinatura dos gráficos: barras douradas com topo arredondado e balão com o valor exato.",
+      "html": "<div class=\"ds-chart\"><div class=\"ds-bar\" style=\"height:40%\"></div><div class=\"ds-bar\" style=\"height:65%\"></div><div class=\"ds-bar ds-bar-current\" style=\"height:85%\"><span class=\"ds-tip\">Dezembro de 2026<br><b>R$ 466,34</b></span></div><div class=\"ds-bar ds-bar-upcoming\" style=\"height:30%\"></div></div>",
+      "css": ".ds-chart { position: relative; display: flex; align-items: flex-end; gap: 14px; height: 160px; padding: 36px 16px 0; border-bottom: 1px solid #2a2a2a; background: #1b1b1b; font-family: Manrope, ui-sans-serif, system-ui, sans-serif; } .ds-bar { position: relative; width: 28px; border-radius: 6px 6px 2px 2px; background: #f2a900; opacity: 0.6; } .ds-bar-current { opacity: 1; } .ds-bar-upcoming { opacity: 1; background: color-mix(in srgb, #f2a900 25%, transparent); border: 1px dashed #f2a900; } .ds-tip { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); white-space: nowrap; background: #242424; color: #a1a1aa; border: 1px solid #2a2a2a; border-radius: 8px; padding: 8px 12px; font-size: 11px; box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1); } .ds-tip b { color: #ededed; font-size: 12px; font-variant-numeric: tabular-nums; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "O caderno de contas organizado",
+    "overview": "O EducaDin é o caderno de contas de quem resolveu largar a planilha: sóbrio, preciso e sem nada sobrando. Cada tela mostra números que a pessoa vai comparar com a fatura do banco, o extrato ou a corretora, então a clareza dos valores vem antes de qualquer enfeite. A interface fica quieta e deixa os números falarem; o dourado aparece como um marcador de caneta, não como pintura de parede.\n\nSão dois ambientes com a mesma gramática. O **sistema** (painel, contas, cartões, desempenho, investimentos, admin) usa a paleta grafite neutra, sem tom amarelado, para o dourado só aparecer no que importa. O **site público** e as telas de acesso usam papel e tinta quentes, mais acolhedores para quem ainda está conhecendo. Os dois têm tema claro e escuro, e o escuro é o padrão.",
+    "keyCharacteristics": [
+      "Grafite neutro no sistema, papel quente no site; o dourado é o único acento.",
+      "Números em fonte tabular, com verde para ganho e vermelho para perda.",
+      "Cartões com cantos de 16px, borda fina e elevação leve.",
+      "Títulos em Manrope extrabold, compactos; o resto em Manrope normal, pequeno e legível.",
+      "Movimento curto (150 a 240 ms) e desligado para quem pede menos movimento."
+    ],
+    "rules": [
+      { "name": "The Dourado Raro Rule", "body": "O dourado marca a marca, o principal e o ativo. Se mais de um ou dois elementos dourados disputam a mesma área, um deles está sobrando.", "section": "colors" },
+      { "name": "The Sem Cor Fixa Rule", "body": "Toda cor vem das variáveis do tema (`bg-surface`, `text-ink`, `text-muted`, `border-line`, `bg-brand`, `text-pos`, `text-neg`). Uma cor escrita direto no código quebra o tema claro, o escuro ou os dois.", "section": "colors" },
+      { "name": "The Número Tabular Rule", "body": "Todo valor em dinheiro, percentual ou quantidade usa números tabulares (`tabular-nums`), para as colunas alinharem.", "section": "typography" },
+      { "name": "The Sombra Sussurro Rule", "body": "A sombra de um cartão nunca deve ser notada antes do conteúdo. Se ela aparece de longe, está forte demais.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do usar as variáveis do tema para toda cor e conferir no tema claro e no escuro.",
+      "Do escrever valores em centavos no código e mostrá-los com `Money::format` ou `Money::compact`, sempre com números tabulares.",
+      "Do usar verde e vermelho só para ganho e perda, e \"na meta\" ou \"sem meta\" em cinza.",
+      "Do manter cantos de 16px nos cartões e 12px em botões e itens do menu.",
+      "Do dar a todo gráfico eixo legível, balão com o valor exato e versão para celular.",
+      "Do respeitar `prefers-reduced-motion` (as animações `t-*` e as transições já fazem isso)."
+    ],
+    "donts": [
+      "Don't usar dourado em grandes áreas de fundo ou em mais de um ou dois destaques por bloco.",
+      "Don't pôr texto branco em cima do dourado.",
+      "Don't misturar os tons quentes do site público (papel e tinta) dentro do sistema grafite.",
+      "Don't usar componentes do Flux Pro.",
+      "Don't deixar a sombra de um cartão aparecer mais que o conteúdo.",
+      "Don't inventar números, depoimentos ou selos: o que é demonstração é marcado como ilustrativo."
+    ]
+  }
+}
